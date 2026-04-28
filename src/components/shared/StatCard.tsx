@@ -28,7 +28,7 @@ export function StatCard({
       <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gold/40 to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
       <div className="space-y-1.5">
         <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground">{label}</p>
-        <p className="font-serif-display text-3xl font-semibold tracking-tight">{value}</p>
+        <p className="text-3xl font-semibold tracking-tight">{value}</p>
         {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
         {trend && <p className="text-xs font-medium text-success">{trend}</p>}
       </div>

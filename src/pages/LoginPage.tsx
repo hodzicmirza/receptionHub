@@ -53,7 +53,7 @@ export default function LoginPage() {
           <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-primary shadow-elegant ring-1 ring-gold/30">
             <Hotel className="h-7 w-7 text-gold" />
           </div>
-          <h1 className="font-serif-display text-3xl font-semibold tracking-tight">ReceptionHub</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">ReceptionHub</h1>
           <p className="mt-2 text-[11px] uppercase tracking-[0.28em] text-muted-foreground">Hospitality Management Suite</p>
         </div>
 
