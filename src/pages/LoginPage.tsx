@@ -7,8 +7,6 @@ import { Card } from "@/components/ui/card";
 import { useAuth } from "@/hooks/useAuth";
 import { Navigate, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { useTheme } from "@/contexts/ThemeContext";
-import { Moon, Sun } from "lucide-react";
 
 export default function LoginPage() {
   const { login, isAuthenticated } = useAuth();
