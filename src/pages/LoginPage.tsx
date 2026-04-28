@@ -7,13 +7,11 @@ import { Card } from "@/components/ui/card";
 import { useAuth } from "@/hooks/useAuth";
 import { Navigate, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { useTheme } from "@/contexts/ThemeContext";
-import { Moon, Sun } from "lucide-react";
 
 export default function LoginPage() {
   const { login, isAuthenticated } = useAuth();
   const navigate = useNavigate();
-  const { resolvedTheme, toggle } = useTheme();
+  
   const [korisnickoIme, setKorisnickoIme] = useState("admin");
   const [lozinka, setLozinka] = useState("admin123");
   const [loading, setLoading] = useState(false);
@@ -44,9 +42,6 @@ export default function LoginPage() {
 
   return (
     <div className="relative flex min-h-screen items-center justify-center bg-gradient-subtle px-4">
-      <Button variant="ghost" size="icon" onClick={toggle} className="absolute right-4 top-4">
-        {resolvedTheme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-      </Button>
 
       <div className="w-full max-w-md">
         <div className="mb-8 flex flex-col items-center text-center">
