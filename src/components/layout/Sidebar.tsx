@@ -19,7 +19,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           <Hotel className="h-4 w-4" />
         </div>
         <div className="flex flex-col leading-tight">
-          <span className="font-serif-display text-base font-semibold tracking-tight text-sidebar-foreground">ReceptionHub</span>
+          <span className="text-base font-semibold tracking-tight text-sidebar-foreground">ReceptionHub</span>
           <span className="text-[10px] uppercase tracking-[0.18em] text-sidebar-foreground/55">Hospitality Suite</span>
         </div>
       </div>
