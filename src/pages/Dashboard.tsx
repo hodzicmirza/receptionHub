@@ -35,8 +35,9 @@ export default function Dashboard() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Dobrodošli, {user?.ime}</h1>
-          <p className="text-sm text-muted-foreground">Evo pregleda aktivnosti u hotelu danas</p>
+          <p className="mb-2 text-[10px] uppercase tracking-[0.28em] text-gold">ReceptionHub · Pregled</p>
+          <h1 className="font-serif-display text-3xl font-semibold tracking-tight">Dobrodošli, {user?.ime}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Evo sofisticiranog pregleda aktivnosti u hotelu danas</p>
         </div>
         <div className="flex gap-2">
           <Button asChild variant="outline"><Link to="/sobe"><Hotel className="mr-2 h-4 w-4" /> Sobe</Link></Button>

@@ -50,11 +50,11 @@ export default function LoginPage() {
 
       <div className="w-full max-w-md">
         <div className="mb-8 flex flex-col items-center text-center">
-          <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-primary shadow-elegant">
-            <Hotel className="h-7 w-7 text-primary-foreground" />
+          <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-primary shadow-elegant ring-1 ring-gold/30">
+            <Hotel className="h-7 w-7 text-gold" />
           </div>
-          <h1 className="text-2xl font-semibold tracking-tight">Aurora Hotel</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Prijavite se na sistem upravljanja</p>
+          <h1 className="font-serif-display text-3xl font-semibold tracking-tight">ReceptionHub</h1>
+          <p className="mt-2 text-[11px] uppercase tracking-[0.28em] text-muted-foreground">Hospitality Management Suite</p>
         </div>
 
         <Card className="p-6 shadow-soft">
