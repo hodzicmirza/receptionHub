@@ -1,13 +1,11 @@
-import { Menu, Moon, Sun, LogOut, User } from "lucide-react";
+import { Menu, LogOut, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useTheme } from "@/contexts/ThemeContext";
 import { useAuth } from "@/hooks/useAuth";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useNavigate } from "react-router-dom";
 
 export function Header({ onMenu }: { onMenu: () => void }) {
-  const { resolvedTheme, toggle } = useTheme();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -19,9 +17,6 @@ export function Header({ onMenu }: { onMenu: () => void }) {
         <Menu className="h-5 w-5" />
       </Button>
       <div className="flex-1" />
-      <Button variant="ghost" size="icon" onClick={toggle} aria-label="Promijeni temu">
-        {resolvedTheme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-      </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" className="gap-2 pl-2 pr-3">
