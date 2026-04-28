@@ -25,8 +25,8 @@ export function Header({ onMenu }: { onMenu: () => void }) {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" className="gap-2 pl-2 pr-3">
-            <Avatar className="h-8 w-8">
-              <AvatarFallback className="bg-gradient-primary text-xs text-primary-foreground">{initials}</AvatarFallback>
+            <Avatar className="h-8 w-8 ring-1 ring-gold/40">
+              <AvatarFallback className="bg-gradient-primary text-xs font-semibold text-gold">{initials}</AvatarFallback>
             </Avatar>
             <div className="hidden text-left leading-tight sm:block">
               <p className="text-sm font-medium">{user?.ime} {user?.prezime}</p>

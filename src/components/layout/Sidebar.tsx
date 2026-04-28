@@ -13,14 +13,14 @@ const nav = [
 
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   return (
-    <aside className="flex h-full w-64 flex-col border-r bg-sidebar">
-      <div className="flex h-16 items-center gap-2 border-b px-6">
-        <div className="flex h-8 w-8 items-center justify-center rounded-md bg-gradient-primary text-primary-foreground">
+    <aside className="flex h-full w-64 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
+      <div className="flex h-16 items-center gap-3 border-b border-sidebar-border px-6">
+        <div className="flex h-9 w-9 items-center justify-center rounded-md bg-gradient-gold text-gold-foreground shadow-sm">
           <Hotel className="h-4 w-4" />
         </div>
         <div className="flex flex-col leading-tight">
-          <span className="text-sm font-semibold">Aurora Hotel</span>
-          <span className="text-[11px] text-muted-foreground">Management</span>
+          <span className="font-serif-display text-base font-semibold tracking-tight text-sidebar-foreground">ReceptionHub</span>
+          <span className="text-[10px] uppercase tracking-[0.18em] text-sidebar-foreground/55">Hospitality Suite</span>
         </div>
       </div>
       <nav className="flex-1 space-y-0.5 p-3">
@@ -32,10 +32,10 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             onClick={onNavigate}
             className={({ isActive }) =>
               cn(
-                "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+                "group flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-all",
                 isActive
-                  ? "bg-accent text-accent-foreground"
-                  : "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                  ? "bg-sidebar-accent text-gold shadow-inner"
+                  : "text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
               )
             }
           >
@@ -44,8 +44,8 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           </NavLink>
         ))}
       </nav>
-      <div className="border-t p-4 text-[11px] text-muted-foreground">
-        <p>v1.0 · © 2025 Aurora Hotel</p>
+      <div className="border-t border-sidebar-border p-4 text-[10px] uppercase tracking-[0.16em] text-sidebar-foreground/45">
+        <p>v1.0 · ReceptionHub © 2026</p>
       </div>
     </aside>
   );
