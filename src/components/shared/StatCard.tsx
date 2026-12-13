@@ -8,6 +8,7 @@ export function StatCard({
   hint,
   icon: Icon,
   trend,
+  trendNegativan,
   accent,
 }: {
   label: string;
@@ -15,10 +16,11 @@ export function StatCard({
   hint?: string;
   icon: React.ComponentType<{ className?: string }>;
   trend?: string;
+  trendNegativan?: boolean;
   accent?: "primary" | "success" | "warning" | "destructive";
 }) {
   const accentMap = {
-    primary: "bg-primary text-gold ring-1 ring-gold/25",
+    primary: "bg-primary/15 text-primary ring-1 ring-primary/25",
     success: "bg-success/15 text-success ring-1 ring-success/20",
     warning: "bg-gold/15 text-gold ring-1 ring-gold/30",
     destructive: "bg-destructive/10 text-destructive ring-1 ring-destructive/20",
@@ -30,7 +32,7 @@ export function StatCard({
         <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground">{label}</p>
         <p className="text-3xl font-semibold tracking-tight">{value}</p>
         {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
-        {trend && <p className="text-xs font-medium text-success">{trend}</p>}
+        {trend && <p className={cn("text-xs font-medium", trendNegativan ? "text-destructive" : "text-success")}>{trend}</p>}
       </div>
       <div className={cn("flex h-11 w-11 items-center justify-center rounded-lg", accentMap[accent || "primary"])}>
         <Icon className="h-5 w-5" />

@@ -1,6 +1,16 @@
-export type TipPozicije = "Recepcioner" | "Supervizor" | "Menadzer" | "Admin";
+export enum TipPozicije {
+  Admin = 1,
+  Recepcioner = 2,
+}
 
-export const TipPozicijeValues: TipPozicije[] = ["Recepcioner", "Supervizor", "Menadzer", "Admin"];
+export const TipPozicijeValues = {
+  Admin: TipPozicije.Admin,
+  Recepcioner: TipPozicije.Recepcioner,
+};
+
+// Backend u listi vraća poziciju kao tekst ("Admin"), a pri kreiranju/izmjeni očekuje broj
+export const normalizujPoziciju = (p: unknown): TipPozicije =>
+  p === "Admin" || p === TipPozicije.Admin || p === "1" ? TipPozicije.Admin : TipPozicije.Recepcioner;
 
 export interface RecepcionerDto {
   idRecepcionera: number;

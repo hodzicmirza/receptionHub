@@ -1,17 +1,31 @@
 import { NavLink } from "react-router-dom";
-import { Calendar, Hotel, LayoutDashboard, PlusCircle, UserCircle, Users } from "lucide-react";
+import { Calendar, Hotel, LayoutDashboard, PlusCircle, UserCircle, Users, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Kljuc, useI18n } from "@/i18n";
 
-const nav = [
-  { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
-  { to: "/rezervacije", label: "Rezervacije", icon: Calendar },
-  { to: "/rezervacije/nova", label: "Nova rezervacija", icon: PlusCircle },
-  { to: "/sobe", label: "Sobe", icon: Hotel },
-  { to: "/recepcioneri", label: "Recepcioneri", icon: Users },
-  { to: "/profil", label: "Profil", icon: UserCircle },
+const nav: { to: string; label: Kljuc; icon: typeof Hotel; end?: boolean }[] = [
+  { to: "/", label: "layout.nav.dashboard", icon: LayoutDashboard, end: true },
+  { to: "/rezervacije", label: "layout.nav.rezervacije", icon: Calendar, end: true },
+  { to: "/rezervacije/nova", label: "layout.nav.novaRezervacija", icon: PlusCircle },
+  { to: "/sobe", label: "layout.nav.sobe", icon: Hotel },
+  { to: "/gosti", label: "layout.nav.gosti", icon: Users },
+  { to: "/recepcioneri", label: "layout.nav.recepcioneri", icon: Users },
+  { to: "/profil", label: "layout.nav.profil", icon: UserCircle },
+  { to: "/postavke", label: "layout.nav.postavke", icon: Settings },
 ];
 
+import { getStoredUser } from "@/services/authService";
+
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
+  const user = getStoredUser();
+  const { t } = useI18n();
+  const isAdmin = user?.pozicija === "Admin";
+  
+  const filteredNav = nav.filter(item => {
+    if (!isAdmin && (item.to === "/recepcioneri" || item.to === "/postavke")) return false;
+    return true;
+  });
+
   return (
     <aside className="flex h-full w-64 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
       <div className="flex h-16 items-center gap-3 border-b border-sidebar-border px-6">
@@ -24,7 +38,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         </div>
       </div>
       <nav className="flex-1 space-y-0.5 p-3">
-        {nav.map((item) => (
+        {filteredNav.map((item) => (
           <NavLink
             key={item.to}
             to={item.to}
@@ -40,7 +54,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             }
           >
             <item.icon className="h-4 w-4" />
-            {item.label}
+            {t(item.label)}
           </NavLink>
         ))}
       </nav>

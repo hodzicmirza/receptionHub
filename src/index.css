@@ -57,15 +57,16 @@
     --sidebar-border: 222 40% 18%;
     --sidebar-ring: 38 55% 58%;
 
-    --gradient-primary: linear-gradient(135deg, hsl(222 47% 14%), hsl(222 47% 26%));
-    --gradient-gold: linear-gradient(135deg, hsl(38 60% 58%), hsl(34 50% 42%));
-    --gradient-subtle: linear-gradient(180deg, hsl(36 30% 97%), hsl(36 22% 94%));
-    --shadow-sm: 0 1px 2px 0 hsl(222 47% 11% / 0.06);
-    --shadow-md: 0 8px 24px -8px hsl(222 47% 11% / 0.12);
-    --shadow-lg: 0 30px 60px -20px hsl(222 47% 11% / 0.28);
+    --gradient-primary: linear-gradient(135deg, hsl(222 47% 14%), hsl(222 47% 30%));
+    --gradient-gold: linear-gradient(135deg, hsl(38 60% 60%), hsl(34 55% 45%));
+    --gradient-subtle: linear-gradient(120deg, hsl(36 30% 97%) 0%, hsl(36 40% 93%) 100%);
+    --shadow-sm: 0 2px 4px 0 hsl(222 47% 11% / 0.05);
+    --shadow-md: 0 10px 30px -10px hsl(222 47% 11% / 0.15);
+    --shadow-lg: 0 40px 80px -20px hsl(222 47% 11% / 0.35);
   }
 
   .dark {
+    color-scheme: dark;
     /* Deep obsidian + warm gold */
     --background: 222 35% 6%;
     --foreground: 40 25% 92%;
@@ -140,6 +141,21 @@
   h1, h2, h3, h4 {
     @apply tracking-tight;
   }
+
+  /* Animated background effect */
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    z-index: -1;
+    background: radial-gradient(circle at 50% 0%, hsla(38, 55%, 52%, 0.05) 0%, transparent 70%);
+    pointer-events: none;
+  }
+}
+
+@keyframes pulse-glow {
+  0%, 100% { opacity: 0.8; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.05); }
 }
 
 @layer utilities {

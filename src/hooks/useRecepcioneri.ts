@@ -1,32 +1,86 @@
+import { t } from "@/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { recepcioneriApi } from "@/api/recepcioneriApi";
-import { KreirajRecepcioneraDto, UpdateRecepcioneraDto } from "@/types/recepcioner.types";
+import {
+  getSveRecepcionere,
+  getRecepcioneraPoId,
+  createRecepcionera,
+  azurirajRecepcionera,
+  promijeniLozinku,
+  obrisiRecepcionera
+} from "../services/recepcionerService.ts";
+import { RecepcionerDto, KreirajRecepcioneraDto, UpdateRecepcioneraDto, PromjeniLozinkuDto } from "@/types/dtos/recepcioner.dto";
 import { toast } from "sonner";
 
-export function useRecepcioneri() {
-  return useQuery({ queryKey: ["recepcioneri"], queryFn: recepcioneriApi.getAll });
+export const useSviRecepcioneri = () => {
+  return useQuery({
+    queryKey: ['recepcioneri'],
+    queryFn: getSveRecepcionere
+  })
 }
 
-export function useRecepcionerMutations() {
-  const qc = useQueryClient();
-  const inv = () => qc.invalidateQueries({ queryKey: ["recepcioneri"] });
+export const useRecepcioneraPoId = (idRecepcionera: number) => {
+  return useQuery({
+    queryKey: ['recepcioneri', idRecepcionera],
+    queryFn: () => getRecepcioneraPoId(idRecepcionera),
+    enabled: !!idRecepcionera && idRecepcionera > 0
+  })
+}
 
-  const create = useMutation({
-    mutationFn: (dto: KreirajRecepcioneraDto) => recepcioneriApi.create(dto),
-    onSuccess: () => { inv(); toast.success("Recepcioner kreiran"); },
-  });
-  const update = useMutation({
-    mutationFn: ({ id, dto }: { id: number; dto: UpdateRecepcioneraDto }) => recepcioneriApi.update(id, dto),
-    onSuccess: () => { inv(); toast.success("Recepcioner ažuriran"); },
-  });
-  const remove = useMutation({
-    mutationFn: (id: number) => recepcioneriApi.remove(id),
-    onSuccess: () => { inv(); toast.success("Recepcioner obrisan"); },
-  });
-  const toggle = useMutation({
-    mutationFn: (id: number) => recepcioneriApi.toggle(id),
-    onSuccess: () => { inv(); toast.success("Status promijenjen"); },
-  });
+export const useCreateRecepcionera = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (noviRecepcioner: KreirajRecepcioneraDto) => createRecepcionera(noviRecepcioner),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['recepcioneri'] })
+      toast.success(t("poruke.recKreiran"))
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || t("poruke.greskaRecKreiranje"))
+    }
+  })
+}
 
-  return { create, update, remove, toggle };
+export const useAzurirajRecepcionera = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ idRecepcionera, azuriraniRecepcioner }: { idRecepcionera: number, azuriraniRecepcioner: UpdateRecepcioneraDto }) =>
+      azurirajRecepcionera(idRecepcionera, azuriraniRecepcioner),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['recepcioneri'] })
+      queryClient.invalidateQueries({ queryKey: ['recepcioneri', variables.idRecepcionera] })
+      toast.success(t("poruke.recAzuriran"))
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || t("poruke.greskaRecAzuriranje"))
+    }
+  })
+}
+
+export const usePromijeniLozinkuRecepcionera = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ idRecepcionera, novaLozinka }: { idRecepcionera: number, novaLozinka: PromjeniLozinkuDto }) =>
+      promijeniLozinku(idRecepcionera, novaLozinka),
+    onSuccess: () => {
+      toast.success(t("poruke.recLozinka"))
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || t("poruke.greskaRecLozinka"))
+    }
+  })
+}
+
+export const useObrisiRecepcionera = () => {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (idRecepcionera: number) => obrisiRecepcionera(idRecepcionera),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['recepcioneri'] })
+      toast.success(t("poruke.recObrisan"))
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || t("poruke.greskaRecBrisanje"))
+    }
+  })
 }

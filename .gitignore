@@ -22,3 +22,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Lokalni env i pomoćne skripte
+.env
+.env.*
+!.env.example
+clear_mock_bookings.*
+seed_rooms.js
