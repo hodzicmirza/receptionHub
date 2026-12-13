@@ -19,6 +19,7 @@ public class ReceptionHubDbContext : DbContext
     public DbSet<ArhiviranaRezervacija> ArhiviraneRezervacije { get; set; }
     public DbSet<RezervacijaGost> RezervacijaGosti { get; set; }
     public DbSet<Log> Logovi { get; set; }
+    public DbSet<Notifikacija> Notifikacije { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -96,13 +97,13 @@ public class ReceptionHubDbContext : DbContext
         // Veze za Rezervacija
         modelBuilder.Entity<Rezervacija>()
             .HasOne(r => r.Soba)
-            .WithMany()
+            .WithMany(s => s.Rezervacije)
             .HasForeignKey(r => r.SobaId)
             .OnDelete(DeleteBehavior.Restrict);
 
         modelBuilder.Entity<Rezervacija>()
             .HasOne(r => r.Recepcioner)
-            .WithMany()
+            .WithMany(rc => rc.Rezervacije)
             .HasForeignKey(r => r.RecepcionerId)
             .OnDelete(DeleteBehavior.Restrict);
 
@@ -183,6 +184,18 @@ public class ReceptionHubDbContext : DbContext
 
         modelBuilder.Entity<Log>()
             .HasIndex(l => l.Tip);
+
+        modelBuilder.Entity<Rezervacija>()
+            .HasIndex(r => r.EksterniBrojRezervacije)
+            .HasDatabaseName("IX_Rezervacija_EksterniBroj");
+
+        modelBuilder.Entity<Notifikacija>()
+            .HasIndex(n => new { n.Procitana, n.DatumKreiranja })
+            .HasDatabaseName("IX_Notifikacija_Procitana_Datum");
+
+        modelBuilder.Entity<Gost>()
+            .HasIndex(g => g.VrijemeKreiranja)
+            .HasDatabaseName("IX_Gost_VrijemeKreiranja");
 
         // Default vrijednosti
         modelBuilder.Entity<Gost>()

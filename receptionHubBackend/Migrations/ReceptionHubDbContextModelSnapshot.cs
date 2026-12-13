@@ -281,6 +281,9 @@ namespace receptionHubBackend.Migrations
                     b.HasIndex("Email")
                         .HasDatabaseName("IX_Gost_Email");
 
+                    b.HasIndex("VrijemeKreiranja")
+                        .HasDatabaseName("IX_Gost_VrijemeKreiranja");
+
                     b.ToTable("Gosti");
                 });
 
@@ -375,6 +378,45 @@ namespace receptionHubBackend.Migrations
                     b.ToTable("Logovi");
                 });
 
+            modelBuilder.Entity("receptionHubBackend.Models.Notifikacija", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("DatumKreiranja")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Naslov")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Poruka")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int?>("PovezaniId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PovezaniTip")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("Procitana")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Tip")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Procitana", "DatumKreiranja")
+                        .HasDatabaseName("IX_Notifikacija_Procitana_Datum");
+
+                    b.ToTable("Notifikacije");
+                });
+
             modelBuilder.Entity("receptionHubBackend.Models.Recepcioner", b =>
                 {
                     b.Property<int>("IdRecepcionera")
@@ -452,6 +494,12 @@ namespace receptionHubBackend.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("IdRezervacije"));
 
+                    b.Property<decimal?>("BookingProvizija")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("BookingStatusNaplate")
+                        .HasColumnType("text");
+
                     b.Property<int>("BrojDjece")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
@@ -479,6 +527,12 @@ namespace receptionHubBackend.Migrations
                     b.Property<string>("EksterniBrojRezervacije")
                         .HasColumnType("text");
 
+                    b.Property<bool>("JeGeniusClan")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("JezikGosta")
+                        .HasColumnType("text");
+
                     b.Property<int>("NacinRezervacije")
                         .HasColumnType("integer");
 
@@ -495,13 +549,10 @@ namespace receptionHubBackend.Migrations
                     b.Property<int>("RecepcionerId")
                         .HasColumnType("integer");
 
-                    b.Property<int?>("RecepcionerIdRecepcionera")
-                        .HasColumnType("integer");
+                    b.Property<string>("SlikaDokumenta")
+                        .HasColumnType("text");
 
                     b.Property<int>("SobaId")
-                        .HasColumnType("integer");
-
-                    b.Property<int?>("SobaIdSobe")
                         .HasColumnType("integer");
 
                     b.Property<int>("Status")
@@ -531,14 +582,13 @@ namespace receptionHubBackend.Migrations
                         .IsUnique()
                         .HasDatabaseName("IX_Rezervacija_BrojRezervacije");
 
-                    b.HasIndex("RecepcionerId");
+                    b.HasIndex("EksterniBrojRezervacije")
+                        .HasDatabaseName("IX_Rezervacija_EksterniBroj");
 
-                    b.HasIndex("RecepcionerIdRecepcionera");
+                    b.HasIndex("RecepcionerId");
 
                     b.HasIndex("SobaId")
                         .HasDatabaseName("IX_Rezervacija_SobaId");
-
-                    b.HasIndex("SobaIdSobe");
 
                     b.HasIndex("Status")
                         .HasDatabaseName("IX_Rezervacija_Status");
@@ -716,24 +766,16 @@ namespace receptionHubBackend.Migrations
             modelBuilder.Entity("receptionHubBackend.Models.Rezervacija", b =>
                 {
                     b.HasOne("receptionHubBackend.Models.Recepcioner", "Recepcioner")
-                        .WithMany()
+                        .WithMany("Rezervacije")
                         .HasForeignKey("RecepcionerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("receptionHubBackend.Models.Recepcioner", null)
-                        .WithMany("Rezervacije")
-                        .HasForeignKey("RecepcionerIdRecepcionera");
-
                     b.HasOne("receptionHubBackend.Models.Soba", "Soba")
-                        .WithMany()
+                        .WithMany("Rezervacije")
                         .HasForeignKey("SobaId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.HasOne("receptionHubBackend.Models.Soba", null)
-                        .WithMany("Rezervacije")
-                        .HasForeignKey("SobaIdSobe");
 
                     b.Navigation("Recepcioner");
 

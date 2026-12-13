@@ -50,4 +50,6 @@ public class KreirajSobuDto
 
     [StringLength(500, ErrorMessage = "Napomena može imati najviše 500 karaktera")]
     public string? Napomena { get; set; }
+
+    public StatusSobe? Status { get; set; }
 }

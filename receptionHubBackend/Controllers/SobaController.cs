@@ -17,55 +17,22 @@ public class SobaController : ControllerBase
 {
     private readonly ReceptionHubDbContext _baza;
     private readonly ILogService _logService;
+    private readonly IPdfService _pdfService;
 
-    public SobaController(ReceptionHubDbContext baza, ILogService logService)
+    public SobaController(ReceptionHubDbContext baza, ILogService logService, IPdfService pdfService)
     {
         _baza = baza;
         _logService = logService;
+        _pdfService = pdfService;
     }
 
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<SobaDto>>> DajSobe()
+    public async Task<ActionResult<IEnumerable<Soba>>> DajSobe()
     {
         try
         {
-            var sobe = await _baza.Sobe
-                .OrderBy(s => s.BrojSobe)
-                .Select(s => new SobaDto
-                {
-                    IdSobe = s.IdSobe,
-                    BrojSobe = s.BrojSobe,
-                    TipSobe = s.TipSobe,
-                    MaksimalnoGostiju = s.MaksimalnoGostiju,
-                    BrojKreveta = s.BrojKreveta,
-                    BrojBracnihKreveta = s.BrojBracnihKreveta,
-                    BrojOdvojenihKreveta = s.BrojOdvojenihKreveta,
-                    ImaDodatniKrevet = s.ImaDodatniKrevet,
-                    CijenaPoNociBAM = s.CijenaPoNociBAM,
-                    Opis = s.Opis,
-                    KratkiOpis = s.KratkiOpis,
-                    ImaTv = s.ImaTv,
-                    ImaKlimu = s.ImaKlimu,
-                    ImaMiniBar = s.ImaMiniBar,
-                    ImaPogledNaGrad = s.ImaPogledNaGrad,
-                    ImaWiFi = s.ImaWiFi,
-                    ImaRadniSto = s.ImaRadniSto,
-                    ImaFen = s.ImaFen,
-                    ImaPeglu = s.ImaPeglu,
-                    ImaKupatilo = s.ImaKupatilo,
-                    ImaTus = s.ImaTus,
-                    Status = s.Status,
-                    PlaniranoOslobadjanje = s.PlaniranoOslobadjanje,
-                    GlavnaSlika = s.GlavnaSlika,
-                    Napomena = s.Napomena,
-                    VrijemeKreiranja = s.VrijemeKreiranja,
-                    BrojAktivnihRezervacija = s.Rezervacije != null 
-                        ? s.Rezervacije.Count(r => r.Status == StatusRezervacije.Potvrdjena || r.Status == StatusRezervacije.Prijavljena)
-                        : 0
-                })
-                .ToListAsync();
-
-            await _logService.LogInfoAsync($"Pregled svih soba ({sobe.Count} soba)", "SobaController");
+            var sobeDb = await _baza.Sobe.AsNoTracking().ToListAsync();
+            var sobe = sobeDb.OrderBy(s => int.TryParse(s.BrojSobe, out int val) ? val : 9999).ThenBy(s => s.BrojSobe).ToList();
 
             return Ok(sobe);
         }
@@ -81,15 +48,15 @@ public class SobaController : ControllerBase
     {
         try
         {
-            var soba = await _baza.Sobe
-                .Include(s => s.Rezervacije)
-                .FirstOrDefaultAsync(s => s.IdSobe == id);
+            var soba = await _baza.Sobe.AsNoTracking().FirstOrDefaultAsync(s => s.IdSobe == id);
 
             if (soba == null)
             {
-                await _logService.LogUpozorenjeAsync($"Pokušaj pristupa nepostojećoj sobi ID: {id}", "SobaController");
                 return NotFound(new { poruka = "Soba nije pronađena" });
             }
+
+            var brojAktivnih = await _baza.Rezervacije.CountAsync(r => r.SobaId == id &&
+                (r.Status == StatusRezervacije.Potvrdjena || r.Status == StatusRezervacije.Prijavljena));
 
             var sobaDto = new SobaDto
             {
@@ -121,12 +88,8 @@ public class SobaController : ControllerBase
                 VrijemeKreiranja = soba.VrijemeKreiranja,
                 KreiraoRecepcionerId = soba.KreiraoRecepcionerId,
                 VrijemeAzuriranja = soba.VrijemeAzuriranja,
-                BrojAktivnihRezervacija = soba.Rezervacije != null
-                    ? soba.Rezervacije.Count(r => r.Status == StatusRezervacije.Potvrdjena || r.Status == StatusRezervacije.Prijavljena)
-                    : 0
+                BrojAktivnihRezervacija = brojAktivnih
             };
-
-            await _logService.LogInfoAsync($"Pregled sobe ID: {id}", "SobaController");
 
             return Ok(sobaDto);
         }
@@ -176,24 +139,13 @@ public class SobaController : ControllerBase
     }
 
     [HttpGet("status/{status}")]
-    public async Task<ActionResult<IEnumerable<SobaDto>>> DajSobePoStatusu(StatusSobe status)
+    public async Task<ActionResult<IEnumerable<Soba>>> DajSobePoStatusu(StatusSobe status)
     {
         try
         {
             var sobe = await _baza.Sobe
                 .Where(s => s.Status == status)
                 .OrderBy(s => s.BrojSobe)
-                .Select(s => new SobaDto
-                {
-                    IdSobe = s.IdSobe,
-                    BrojSobe = s.BrojSobe,
-                    TipSobe = s.TipSobe,
-                    MaksimalnoGostiju = s.MaksimalnoGostiju,
-                    BrojKreveta = s.BrojKreveta,
-                    CijenaPoNociBAM = s.CijenaPoNociBAM,
-                    Status = s.Status,
-                    GlavnaSlika = s.GlavnaSlika
-                })
                 .ToListAsync();
 
             await _logService.LogInfoAsync($"Pregled soba sa statusom {status}: {sobe.Count} soba", "SobaController");
@@ -208,22 +160,13 @@ public class SobaController : ControllerBase
     }
 
     [HttpGet("tip/{tip}")]
-    public async Task<ActionResult<IEnumerable<SobaDto>>> DajSobePoTipu(TipSobe tip)
+    public async Task<ActionResult<IEnumerable<Soba>>> DajSobePoTipu(TipSobe tip)
     {
         try
         {
             var sobe = await _baza.Sobe
                 .Where(s => s.TipSobe == tip)
                 .OrderBy(s => s.BrojSobe)
-                .Select(s => new SobaDto
-                {
-                    IdSobe = s.IdSobe,
-                    BrojSobe = s.BrojSobe,
-                    TipSobe = s.TipSobe,
-                    MaksimalnoGostiju = s.MaksimalnoGostiju,
-                    CijenaPoNociBAM = s.CijenaPoNociBAM,
-                    Status = s.Status
-                })
                 .ToListAsync();
 
             return Ok(sobe);
@@ -236,23 +179,13 @@ public class SobaController : ControllerBase
     }
 
     [HttpGet("slobodne")]
-    public async Task<ActionResult<IEnumerable<SobaDto>>> DajSlobodneSobe()
+    public async Task<ActionResult<IEnumerable<Soba>>> DajSlobodneSobe()
     {
         try
         {
             var sobe = await _baza.Sobe
                 .Where(s => s.Status == StatusSobe.Slobodna)
                 .OrderBy(s => s.BrojSobe)
-                .Select(s => new SobaDto
-                {
-                    IdSobe = s.IdSobe,
-                    BrojSobe = s.BrojSobe,
-                    TipSobe = s.TipSobe,
-                    MaksimalnoGostiju = s.MaksimalnoGostiju,
-                    CijenaPoNociBAM = s.CijenaPoNociBAM,
-                    Status = s.Status,
-                    GlavnaSlika = s.GlavnaSlika
-                })
                 .ToListAsync();
 
             return Ok(sobe);
@@ -308,7 +241,7 @@ public class SobaController : ControllerBase
                 ImaPeglu = kreirajSobuDto.ImaPeglu,
                 ImaKupatilo = kreirajSobuDto.ImaKupatilo,
                 ImaTus = kreirajSobuDto.ImaTus,
-                Status = StatusSobe.Slobodna,
+                Status = kreirajSobuDto.Status ?? StatusSobe.Slobodna,
                 GlavnaSlika = kreirajSobuDto.GlavnaSlika,
                 Napomena = kreirajSobuDto.Napomena,
                 VrijemeKreiranja = DateTime.UtcNow,
@@ -363,8 +296,14 @@ public class SobaController : ControllerBase
             var trenutniKorisnikId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "0");
 
             // AZURIRAJ STA JE POSLATO
-            if (!string.IsNullOrWhiteSpace(azurirajSobuDto.BrojSobe))
+            if (!string.IsNullOrWhiteSpace(azurirajSobuDto.BrojSobe) && azurirajSobuDto.BrojSobe != sobaIzBaze.BrojSobe)
+            {
+                if (await _baza.Sobe.AnyAsync(s => s.BrojSobe == azurirajSobuDto.BrojSobe))
+                {
+                    return BadRequest(new { poruka = $"Soba sa brojem {azurirajSobuDto.BrojSobe} već postoji" });
+                }
                 sobaIzBaze.BrojSobe = azurirajSobuDto.BrojSobe;
+            }
 
             if (azurirajSobuDto.TipSobe.HasValue)
                 sobaIzBaze.TipSobe = azurirajSobuDto.TipSobe.Value;
@@ -464,16 +403,35 @@ public class SobaController : ControllerBase
                 return NotFound(new { poruka = "Soba nije pronađena" });
             }
 
+            var trenutniKorisnikId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "0");
+
+            // Soba u kojoj je prijavljen gost ne može biti označena kao slobodna
+            if (statusSobeDto.Status == StatusSobe.Slobodna &&
+                await _baza.Rezervacije.AnyAsync(r => r.SobaId == id && r.Status == StatusRezervacije.Prijavljena))
+            {
+                return BadRequest(new { poruka = "U sobi je prijavljen gost - prvo uradite odjavu (check-out)" });
+            }
+
             var stariStatus = soba.Status;
             soba.Status = statusSobeDto.Status;
-            soba.PlaniranoOslobadjanje = statusSobeDto.PlaniranoOslobadjanje;
+            soba.PlaniranoOslobadjanje = statusSobeDto.PlaniranoOslobadjanje.HasValue
+                ? DateTime.SpecifyKind(statusSobeDto.PlaniranoOslobadjanje.Value, DateTimeKind.Utc)
+                : null;
             soba.VrijemeAzuriranja = DateTime.UtcNow;
+            soba.AzuriraoRecepcionerId = trenutniKorisnikId;
 
             await _baza.SaveChangesAsync();
 
+            // Nakon čišćenja soba može odmah postati "Rezervisana" ako danas stiže gost
+            if (statusSobeDto.Status == StatusSobe.Slobodna)
+            {
+                var sobaStatus = HttpContext.RequestServices.GetRequiredService<ISobaStatusService>();
+                await sobaStatus.OsvjeziStatusAsync(id);
+            }
+
             await _logService.LogAkcijuAsync(
-                $"Promijenjen status sobe {soba.BrojSobe}: {stariStatus} -> {statusSobeDto.Status}",
-                soba.AzuriraoRecepcionerId ?? 0,
+                $"Promijenjen status sobe {soba.BrojSobe}: {stariStatus} -> {soba.Status}",
+                trenutniKorisnikId,
                 null
             );
 
@@ -508,6 +466,12 @@ public class SobaController : ControllerBase
                 return BadRequest(new { poruka = "Ne možete obrisati sobu koja ima aktivne rezervacije" });
             }
 
+            // Historija rezervacija je vezana za sobu (FK Restrict) - umjesto brisanja označite sobu kao "Kvar"
+            if (soba.Rezervacije != null && soba.Rezervacije.Any())
+            {
+                return BadRequest(new { poruka = "Soba ima historiju rezervacija i ne može se obrisati. Označite je kao 'Kvar' (van upotrebe)." });
+            }
+
             var trenutniKorisnikId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "0");
 
             _baza.Sobe.Remove(soba);
@@ -525,6 +489,55 @@ public class SobaController : ControllerBase
         {
             await _logService.LogGreskuAsync($"Greška pri brisanju sobe ID: {id}", ex, "SobaController");
             return StatusCode(500, new { poruka = "Došlo je do greške" });
+        }
+    }
+
+    [HttpGet("zauzete/faktura-pdf")]
+    public async Task<IActionResult> GenerisiZauzeteSobePdf()
+    {
+        try
+        {
+            var zauzeteSobe = await _baza.Sobe
+                .Include(s => s.Rezervacije!.Where(r => r.Status == StatusRezervacije.Potvrdjena || r.Status == StatusRezervacije.Prijavljena))
+                    .ThenInclude(r => r.GostiURezervaciji)
+                        .ThenInclude(rg => rg.Gost)
+                .Where(s => s.Status == StatusSobe.Zauzeta || s.Status == StatusSobe.Rezervisana)
+                .OrderBy(s => s.BrojSobe)
+                .ToListAsync();
+
+            if (!zauzeteSobe.Any())
+            {
+                return BadRequest(new { poruka = "Nema trenutno zauzetih soba" });
+            }
+
+            var pdfBytes = await _pdfService.GenerisiZauzeteSobePdfAsync(zauzeteSobe);
+
+            await _logService.LogInfoAsync("Generisan PDF za zauzete sobe", "SobaController");
+
+            return File(pdfBytes, "application/pdf", $"ZauzeteSobe_{DateTime.Now:yyyyMMdd_HHmm}.pdf");
+        }
+        catch (Exception ex)
+        {
+            await _logService.LogGreskuAsync("Greška pri generisanju PDF fakture za zauzete sobe", ex, "SobaController");
+            return StatusCode(500, new { poruka = "Došlo je do greške pri generisanju fakture" });
+        }
+    }
+
+    [HttpGet("stanje-print-pdf")]
+    public async Task<IActionResult> GenerisiStanjeSobaPrintPdf()
+    {
+        try
+        {
+            var sobeDb = await _baza.Sobe.ToListAsync();
+            var sobe = sobeDb.OrderBy(s => int.TryParse(s.BrojSobe, out int val) ? val : 9999).ToList();
+            var pdfBytes = await _pdfService.GenerisiStanjeSobaPrintPdfAsync(sobe);
+
+            return File(pdfBytes, "application/pdf", $"StanjeSobaPrint_{DateTime.Now:yyyyMMdd}.pdf");
+        }
+        catch (Exception ex)
+        {
+            await _logService.LogGreskuAsync("Greška pri generisanju PDF šablona za sobe", ex, "SobaController");
+            return StatusCode(500, new { poruka = "Došlo je do greške pri generisanju PDF-a" });
         }
     }
 }

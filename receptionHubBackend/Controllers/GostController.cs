@@ -37,18 +37,21 @@ public class GostController : ControllerBase
     {
         try
         {
-            var query = _baza.Gosti.AsQueryable();
+            stranica = Math.Max(1, stranica);
+            poStranici = Math.Clamp(poStranici, 1, 200);
+            var query = _baza.Gosti.AsNoTracking().AsQueryable();
 
             if (!string.IsNullOrWhiteSpace(pretraga))
             {
-                pretraga = pretraga.ToLower();
+                var p = "%" + EscapeLike(pretraga.Trim()) + "%";
                 query = query.Where(g =>
-                    (g.Ime != null && g.Ime.ToLower().Contains(pretraga)) ||
-                    (g.Prezime != null && g.Prezime.ToLower().Contains(pretraga)) ||
-                    (g.NazivFirme != null && g.NazivFirme.ToLower().Contains(pretraga)) ||
-                    (g.BrojTelefona != null && g.BrojTelefona.Contains(pretraga)) ||
-                    (g.Email != null && g.Email.ToLower().Contains(pretraga)) ||
-                    (g.Drzava != null && g.Drzava.ToLower().Contains(pretraga))
+                    EF.Functions.ILike(g.Ime ?? "", p) ||
+                    EF.Functions.ILike(g.Prezime ?? "", p) ||
+                    EF.Functions.ILike((g.Ime ?? "") + " " + (g.Prezime ?? ""), p) ||
+                    EF.Functions.ILike(g.NazivFirme ?? "", p) ||
+                    EF.Functions.ILike(g.BrojTelefona ?? "", p) ||
+                    EF.Functions.ILike(g.Email ?? "", p) ||
+                    EF.Functions.ILike(g.Drzava ?? "", p)
                 );
             }
 
@@ -84,10 +87,14 @@ public class GostController : ControllerBase
                     Email = g.Email,
                     Drzava = g.Drzava,
                     TipDokumenta = g.TipDokumenta,
+                    // Slika dokumenta (base64, i do ~1 MB po gostu) se NE šalje u listi -
+                    // dohvata se pojedinačno preko /api/Gost/{id}/dokument
+                    ImaDokument = g.SlikaDokumenta != null && g.SlikaDokumenta != "",
                     VIPGost = g.VIPGost,
                     Dodatno = g.Dodatno,
                     VrijemeKreiranja = g.VrijemeKreiranja,
-                    RecepcionerId = g.RecepcionerId
+                    RecepcionerId = g.RecepcionerId,
+                    BrojRezervacija = g.RezervacijeGosta.Count
                 })
                 .ToListAsync();
 
@@ -112,21 +119,19 @@ public class GostController : ControllerBase
         }
     }
 
-    [HttpGet("{id}")]
+    [HttpGet("{id:int}")]
     public async Task<ActionResult<GostDto>> DajGosta(int id)
     {
         try
         {
-            var gost = await _baza.Gosti
-                .Include(g => g.RezervacijeGosta)
-                    .ThenInclude(rg => rg.Rezervacija)
-                .FirstOrDefaultAsync(g => g.IdGosta == id);
+            var gost = await _baza.Gosti.AsNoTracking().FirstOrDefaultAsync(g => g.IdGosta == id);
 
             if (gost == null)
             {
-                await _logService.LogUpozorenjeAsync($"Pokušaj pristupa nepostojećem gostu ID: {id}", "GostiController");
                 return NotFound(new { poruka = "Gost nije pronađen" });
             }
+
+            var brojRezervacija = await _baza.RezervacijaGosti.CountAsync(rg => rg.GostId == id);
 
             var gostDto = new GostDto
             {
@@ -145,7 +150,8 @@ public class GostController : ControllerBase
                 Dodatno = gost.Dodatno,
                 VrijemeKreiranja = gost.VrijemeKreiranja,
                 RecepcionerId = gost.RecepcionerId,
-                BrojRezervacija = gost.RezervacijeGosta?.Count ?? 0
+                ImaDokument = !string.IsNullOrEmpty(gost.SlikaDokumenta),
+                BrojRezervacija = brojRezervacija
             };
 
             await _logService.LogInfoAsync($"Pregled gosta ID: {id}", "GostiController");
@@ -171,17 +177,18 @@ public class GostController : ControllerBase
                 return BadRequest(new { poruka = "Termin za pretragu mora imati najmanje 2 karaktera" });
             }
 
-            termin = termin.ToLower();
-            var query = _baza.Gosti.AsQueryable();
+            var p = "%" + EscapeLike(termin.Trim()) + "%";
 
-            var gosti = await query
+            var gosti = await _baza.Gosti.AsNoTracking()
+                .Where(g => g.TipDokumenta != "Pratilac")
                 .Where(g =>
-                    (g.Ime != null && g.Ime.ToLower().Contains(termin)) ||
-                    (g.Prezime != null && g.Prezime.ToLower().Contains(termin)) ||
-                    (g.NazivFirme != null && g.NazivFirme.ToLower().Contains(termin)) ||
-                    (g.BrojTelefona != null && g.BrojTelefona.Contains(termin)) ||
-                    (g.Email != null && g.Email.ToLower().Contains(termin)) ||
-                    (g.Drzava != null && g.Drzava.ToLower().Contains(termin)))
+                    EF.Functions.ILike(g.Ime ?? "", p) ||
+                    EF.Functions.ILike(g.Prezime ?? "", p) ||
+                    EF.Functions.ILike((g.Ime ?? "") + " " + (g.Prezime ?? ""), p) ||
+                    EF.Functions.ILike(g.NazivFirme ?? "", p) ||
+                    EF.Functions.ILike(g.BrojTelefona ?? "", p) ||
+                    EF.Functions.ILike(g.Email ?? "", p))
+                .OrderByDescending(g => g.VIPGost).ThenBy(g => g.Prezime)
                 .Select(g => new GostDto
                 {
                     IdGosta = g.IdGosta,
@@ -189,14 +196,16 @@ public class GostController : ControllerBase
                     Prezime = g.Prezime,
                     TipGosta = g.TipGosta,
                     NazivFirme = g.NazivFirme,
+                    KontaktOsoba = g.KontaktOsoba,
                     BrojTelefona = g.BrojTelefona,
+                    Email = g.Email,
                     Drzava = g.Drzava,
+                    TipDokumenta = g.TipDokumenta,
+                    ImaDokument = g.SlikaDokumenta != null && g.SlikaDokumenta != "",
                     VIPGost = g.VIPGost
                 })
-                .Take(50)
+                .Take(20)
                 .ToListAsync();
-
-            await _logService.LogInfoAsync($"Pretraga gostiju: '{termin}' - pronađeno {gosti.Count} rezultata", "GostiController");
 
             return Ok(gosti);
         }
@@ -242,8 +251,8 @@ public class GostController : ControllerBase
     {
         try
         {
-            var danas = DateTime.UtcNow.Date;
-            var pocetakMjeseca = new DateTime(danas.Year, danas.Month, 1);
+            var danas = HotelVrijeme.PocetakDanaUtc(HotelVrijeme.Danas);
+            var pocetakMjeseca = HotelVrijeme.PocetakDanaUtc(new DateTime(HotelVrijeme.Danas.Year, HotelVrijeme.Danas.Month, 1));
             var topDrzave = await _baza.Gosti
             .Where(g => g.Drzava != null)
             .GroupBy(g => g.Drzava)
@@ -259,7 +268,7 @@ public class GostController : ControllerBase
             var statistika = new GostStatistikaDto()
             {
                 Ukupno = await _baza.Gosti.CountAsync(),
-                Danas = await _baza.Gosti.CountAsync(g => g.VrijemeKreiranja.Date == danas),
+                Danas = await _baza.Gosti.CountAsync(g => g.VrijemeKreiranja >= danas),
                 OvajMjesec = await _baza.Gosti.CountAsync(g => g.VrijemeKreiranja >= pocetakMjeseca),
                 FizickaLica = await _baza.Gosti.CountAsync(g => g.TipGosta == TipGosta.FizickoLice),
                 PravnaLica = await _baza.Gosti.CountAsync(g => g.TipGosta == TipGosta.PravnoLice),
@@ -308,6 +317,12 @@ public class GostController : ControllerBase
                 return BadRequest(new { poruka = "Potrebno je unijeti barem broj telefona ili email" });
             }
 
+            var greskaDokumenta = ValidirajDokument(gostDto.SlikaDokumenta);
+            if (greskaDokumenta != null)
+            {
+                return BadRequest(new { poruka = greskaDokumenta });
+            }
+
             var noviGost = new Gost
             {
                 TipGosta = gostDto.TipGosta,
@@ -335,11 +350,15 @@ public class GostController : ControllerBase
                 Prezime = noviGost.Prezime,
                 TipGosta = noviGost.TipGosta,
                 NazivFirme = noviGost.NazivFirme,
+                KontaktOsoba = noviGost.KontaktOsoba,
                 BrojTelefona = noviGost.BrojTelefona,
                 Email = noviGost.Email,
                 Drzava = noviGost.Drzava,
+                TipDokumenta = noviGost.TipDokumenta,
+                ImaDokument = !string.IsNullOrEmpty(noviGost.SlikaDokumenta),
                 VIPGost = noviGost.VIPGost,
-                VrijemeKreiranja = noviGost.VrijemeKreiranja
+                VrijemeKreiranja = noviGost.VrijemeKreiranja,
+                RecepcionerId = noviGost.RecepcionerId
             };
 
             await _logService.LogAkcijuAsync(
@@ -376,6 +395,15 @@ public class GostController : ControllerBase
             if (!string.IsNullOrEmpty(gostDto.Email) && !new EmailAddressAttribute().IsValid(gostDto.Email))
             {
                 return BadRequest(new { poruka = "Email nije ispravnog formata" });
+            }
+
+            if (gostDto.SlikaDokumenta != null)
+            {
+                var greskaDokumenta = ValidirajDokument(gostDto.SlikaDokumenta);
+                if (greskaDokumenta != null)
+                {
+                    return BadRequest(new { poruka = greskaDokumenta });
+                }
             }
 
             gost.Ime = gostDto.Ime ?? gost.Ime;
@@ -432,7 +460,7 @@ public class GostController : ControllerBase
                 id
             );
 
-            return Ok(new { poruka = $"Gost {(vipStatus.VipStatus ? "označen kao VIP" : "uklonjen VIP status")}" });
+            return Ok(new { poruka = vipStatus.VipStatus ? "Gost označen kao VIP" : "Gost uklonjen VIP status" });
         }
         catch (Exception ex)
         {
@@ -441,7 +469,8 @@ public class GostController : ControllerBase
         }
     }
 
-    [HttpDelete("{id}")]
+    [HttpDelete("{id:int}")]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> ObrisiGosta(int id)
     {
         try
@@ -565,7 +594,18 @@ public class GostController : ControllerBase
             if (tipGosta.HasValue)
                 query = query.Where(g => g.TipGosta == tipGosta.Value);
 
-            var gosti = await query.ToListAsync();
+            // Bez slike dokumenta - PDF je ne koristi, a to su megabajti podataka
+            var gosti = await query.AsNoTracking()
+                .OrderBy(g => g.Prezime).ThenBy(g => g.Ime)
+                .Select(g => new Gost
+                {
+                    IdGosta = g.IdGosta, TipGosta = g.TipGosta, Ime = g.Ime, Prezime = g.Prezime,
+                    NazivFirme = g.NazivFirme, KontaktOsoba = g.KontaktOsoba, BrojTelefona = g.BrojTelefona,
+                    Email = g.Email, Drzava = g.Drzava, TipDokumenta = g.TipDokumenta, SlikaDokumenta = "",
+                    VIPGost = g.VIPGost, Dodatno = g.Dodatno, VrijemeKreiranja = g.VrijemeKreiranja,
+                    RecepcionerId = g.RecepcionerId
+                })
+                .ToListAsync();
             var pdfService = HttpContext.RequestServices.GetRequiredService<IPdfService>();
             var pdfBytes = await pdfService.GenerisiListuGostijuPdfAsync(gosti);
 
@@ -577,4 +617,40 @@ public class GostController : ControllerBase
             return StatusCode(500, new { poruka = "Došlo je do greške pri generisanju PDF-a" });
         }
     }
+
+    // Slika dokumenta pojedinačnog gosta (lazy load - ne šalje se u listi)
+    [HttpGet("{id:int}/dokument")]
+    public async Task<IActionResult> DajDokument(int id)
+    {
+        var dokument = await _baza.Gosti.AsNoTracking()
+            .Where(g => g.IdGosta == id)
+            .Select(g => new { g.TipDokumenta, g.SlikaDokumenta })
+            .FirstOrDefaultAsync();
+
+        if (dokument == null || string.IsNullOrEmpty(dokument.SlikaDokumenta))
+        {
+            return NotFound(new { poruka = "Gost nema priložen dokument" });
+        }
+
+        await _logService.LogAkcijuAsync($"Pregled dokumenta gosta ID: {id}", null, id);
+        return Ok(new { tipDokumenta = dokument.TipDokumenta, slikaDokumenta = dokument.SlikaDokumenta });
+    }
+
+    private const int MaxDokumentBase64 = 8 * 1024 * 1024; // ~6 MB fajl
+
+    /// <summary>Dozvoljeni su samo data URL-ovi slika i PDF-a razumne veličine.</summary>
+    internal static string? ValidirajDokument(string? dataUrl)
+    {
+        if (string.IsNullOrEmpty(dataUrl))
+            return null;
+        if (dataUrl.Length > MaxDokumentBase64)
+            return "Slika dokumenta je prevelika (maksimalno ~6 MB)";
+        var dozvoljeno = new[] { "data:image/jpeg;base64,", "data:image/png;base64,", "data:image/webp;base64,", "data:image/gif;base64,", "data:application/pdf;base64," };
+        if (!dozvoljeno.Any(p => dataUrl.StartsWith(p, StringComparison.OrdinalIgnoreCase)))
+            return "Dokument mora biti slika (JPG, PNG, WEBP) ili PDF";
+        return null;
+    }
+
+    private static string EscapeLike(string s) =>
+        s.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
 }

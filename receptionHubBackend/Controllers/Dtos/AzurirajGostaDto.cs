@@ -31,7 +31,6 @@ public class AzurirajGostaDto
     [StringLength(50, ErrorMessage = "Tip dokumenta može imati najviše 50 karaktera")]
     public string? TipDokumenta { get; set; }
 
-    [StringLength(500, ErrorMessage = "Putanja do slike je preduga")]
     public string? SlikaDokumenta { get; set; }
 
     public bool? VIPGost { get; set; }

@@ -23,8 +23,7 @@ public class AzurirajRezervacijuDto
     [DataType(DataType.Currency)]
     public decimal? CijenaPoNoci { get; set; }
 
-    [Range(0, 10000)]
-    [DataType(DataType.Currency)]
+    [Range(0, 100, ErrorMessage = "Popust mora biti između 0 i 100%")]
     public decimal? Popust { get; set; }
 
     public NacinRezervacije? NacinRezervacije { get; set; }
@@ -38,4 +37,6 @@ public class AzurirajRezervacijuDto
 
     [StringLength(500)]
     public string? Napomena { get; set; }
+
+    public string? SlikaDokumenta { get; set; }
 }

@@ -24,6 +24,7 @@ public class RezervacijaDto
     public StatusRezervacije Status { get; set; }
     public string? Zahtjevi { get; set; }
     public string? Napomena { get; set; }
+    public string? SlikaDokumenta { get; set; }
     public DateTime VrijemeKreiranja { get; set; }
     public List<RezervacijaGostDto>? Gosti { get; set; }
     public int BrojGostiju => Gosti?.Count ?? 0;

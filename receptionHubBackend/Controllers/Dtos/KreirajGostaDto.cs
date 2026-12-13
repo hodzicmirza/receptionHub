@@ -3,7 +3,7 @@ using receptionHubBackend.Models.Enums;
 
 namespace receptionHubBackend.Controllers.Dtos;
 
-public class KreirajGostaDto
+public class KreirajGostaDto : IValidatableObject
 {
     [Required(ErrorMessage = "Tip gosta je obavezan")]
     public TipGosta TipGosta { get; set; }
@@ -36,11 +36,22 @@ public class KreirajGostaDto
     public string TipDokumenta { get; set; } = null!;
 
     [Required(ErrorMessage = "Slika dokumenta je obavezna")]
-    [StringLength(500, ErrorMessage = "Putanja do slike je preduga")]
     public string SlikaDokumenta { get; set; } = null!;
 
     public bool VIPGost { get; set; } = false;
 
     [StringLength(500, ErrorMessage = "Napomena može imati najviše 500 karaktera")]
     public string? Dodatno { get; set; }
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (TipGosta == TipGosta.PravnoLice && string.IsNullOrWhiteSpace(NazivFirme))
+        {
+            yield return new ValidationResult("Naziv firme je obavezan za pravna lica.", new[] { nameof(NazivFirme) });
+        }
+        if (TipGosta == TipGosta.FizickoLice && string.IsNullOrWhiteSpace(Ime))
+        {
+            yield return new ValidationResult("Ime je obavezno za fizička lica.", new[] { nameof(Ime) });
+        }
+    }
 }

@@ -6,12 +6,15 @@
 **/receptionHubBackend/*.suo
 **/receptionHubBackend/.vs/
 
-# Angular ignore
-**/receptionHubFrontend/node_modules/
-**/receptionHubFrontend/dist/
-**/receptionHubFrontend/tmp/
-**/receptionHubFrontend/out-tsc/
-**/receptionHubFronte/.angular/
+# Frontend (noviFrontend)
+**/noviFrontend/node_modules/
+**/noviFrontend/dist/
+**/noviFrontend/.env
+**/noviFrontend/.env.*
+
+# Lokalne pomoćne skripte (sadrže lokalne pristupne podatke)
+**/clear_mock_bookings.*
+receptionHubBackend/test.csx
 
 # VS Code
 .vscode/
@@ -26,4 +29,4 @@ Thumbs.db
 ehthumbs.db
 *.log
 
-.NE_KOPIRATI/
+NE_KOPIRATI/

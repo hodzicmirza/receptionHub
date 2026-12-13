@@ -9,7 +9,8 @@ public class PromjeniLozinkuDto
     public string StaraLozinka { get; set; } = null!;
 
     [Required(ErrorMessage = "Nova lozinka je obavezna")]
-    [StringLength(100, MinimumLength = 6, ErrorMessage = "Nova lozinka mora imati najmanje 6 karaktera")]
+    [StringLength(100, MinimumLength = 8, ErrorMessage = "Nova lozinka mora imati najmanje 8 karaktera")]
+    [RegularExpression(@"^(?=.*[A-Za-z])(?=.*\d).+$", ErrorMessage = "Lozinka mora sadržavati barem jedno slovo i jedan broj")]
     public string NovaLozinka { get; set; } = null!;
 
     [Required(ErrorMessage = "Potvrda lozinke je obavezna")]

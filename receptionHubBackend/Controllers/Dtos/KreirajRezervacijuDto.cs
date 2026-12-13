@@ -29,8 +29,7 @@ public class KreirajRezervacijuDto
     [DataType(DataType.Currency)]
     public decimal CijenaPoNoci { get; set; }
 
-    [Range(0, 10000)]
-    [DataType(DataType.Currency)]
+    [Range(0, 100, ErrorMessage = "Popust mora biti između 0 i 100%")]
     public decimal? Popust { get; set; }
 
     [Required]
@@ -44,11 +43,17 @@ public class KreirajRezervacijuDto
     [StringLength(500)]
     public string? Napomena { get; set; }
 
+    public string? SlikaDokumenta { get; set; }
+
     // Lista ID-jeva gostiju koji će biti dodati u rezervaciju
     public List<int>? GostIds { get; set; }
 
     // Opciono - glavni gost
     public int? GlavniGostId { get; set; }
+
+    // Pratioci (dodatni gosti) koji još ne postoje u bazi - kreiraju se zajedno sa rezervacijom
+    [MaxLength(15)]
+    public List<DodatniGostDto>? DodatniGosti { get; set; }
 
     public static ValidationResult? ValidirajDatume(DateTime odlaska, ValidationContext context)
     {
@@ -61,4 +66,14 @@ public class KreirajRezervacijuDto
 
         return ValidationResult.Success;
     }
+}
+
+public class DodatniGostDto
+{
+    [Required(ErrorMessage = "Ime pratioca je obavezno")]
+    [StringLength(50, MinimumLength = 1)]
+    public string Ime { get; set; } = null!;
+
+    [StringLength(50)]
+    public string? Prezime { get; set; }
 }

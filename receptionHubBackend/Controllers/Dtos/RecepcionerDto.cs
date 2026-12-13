@@ -1,5 +1,4 @@
 using System;
-using receptionHubBackend.Models.Enums;
 
 namespace receptionHubBackend.Controllers.Dtos;
 
@@ -11,7 +10,8 @@ public class RecepcionerDto
     public string KorisnickoIme { get; set; } = null!;
     public string? Email { get; set; }
     public string? BrojTelefona { get; set; }
-    public TipPozicije Pozicija { get; set; }
+    // Šalje se kao string (npr. "Admin" ili "Recepcioner")
+    public string Pozicija { get; set; } = null!;
     public bool Aktivan { get; set; }
     public DateTime DatumKreiranjaRacuna { get; set; }
     public DateTime? PosljednjiLogin { get; set; }

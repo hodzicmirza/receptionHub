@@ -15,6 +15,7 @@ public class GostDto
     public string? Drzava { get; set; }
     public string TipDokumenta { get; set; } = null!;
     public string? SlikaDokumenta { get; set; }
+    public bool ImaDokument { get; set; }
     public bool VIPGost { get; set; }
     public string? Dodatno { get; set; }
     public DateTime VrijemeKreiranja { get; set; }

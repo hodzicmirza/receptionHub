@@ -33,7 +33,7 @@ public class Rezervacija
     public DateTime DatumOdlaska { get; set; } // Check-out
 
     // Broj noćenja (izračunato)
-    public int BrojNocenja => (DatumOdlaska - DatumDolaska).Days;
+    public int BrojNocenja => receptionHubBackend.Services.HotelVrijeme.BrojNocenja(DatumDolaska, DatumOdlaska);
 
     // Gosti
     [Required]
@@ -62,6 +62,15 @@ public class Rezervacija
 
     // AKO JE BOOKING.COM
     public string? EksterniBrojRezervacije { get; set; }
+    
+    [DataType(DataType.Currency)]
+    public decimal? BookingProvizija { get; set; } // Iznos koji ide Bookingu
+    
+    public string? BookingStatusNaplate { get; set; } // Npr. "Paid online", "Pay at hotel"
+    
+    public string? JezikGosta { get; set; } // Npr. "en-gb"
+    
+    public bool JeGeniusClan { get; set; } = false;
 
     // Statusi
     [Required]
@@ -73,6 +82,8 @@ public class Rezervacija
 
     [StringLength(500)]
     public string? Napomena { get; set; }
+
+    public string? SlikaDokumenta { get; set; } // Base64 slika licnog dokumenta
 
     // Historija
     public DateTime VrijemeKreiranja { get; set; } = DateTime.UtcNow;

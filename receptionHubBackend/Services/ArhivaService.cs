@@ -16,20 +16,26 @@ public class ArhivaService : IArhivaService
         _logService = logService;
     }
 
-    // AUTOMATSKO ARHIVIRANJE - pokreće se pozivom iz kontrolera ili background servisa
+    // Rezervacije ostaju vidljive u aplikaciji još ovoliko dana nakon odlaska
+    public const int ZadrziDana = 30;
+
+    // AUTOMATSKO ARHIVIRANJE - pokreće se iz background servisa
+    // Arhiviraju se samo ZAVRŠENE rezervacije (odjavljene, otkazane, no-show) starije od 30 dana.
+    // Potvrđene/prijavljene rezervacije se nikad ne arhiviraju automatski - osoblje ih mora razriješiti.
+    // Gosti se NE arhiviraju automatski - oni su historija hotela (pretraga povratnih gostiju).
     public async Task<int> ArhivirajZavrseneRezervacijeAsync()
     {
-        var danas = DateTime.UtcNow.Date;
+        var granica = HotelVrijeme.PocetakDanaUtc(HotelVrijeme.Danas.AddDays(-ZadrziDana));
         var arhivirano = 0;
 
-        // Pronađi sve rezervacije kojima je datum odlaska prošao
-        // i koje nisu već arhivirane (status nije arhivirana)
         var zavrseneRezervacije = await _baza.Rezervacije
-            .Where(r => r.DatumOdlaska < danas
-                && r.Status != StatusRezervacije.Otkazana)
+            .Where(r => r.DatumOdlaska < granica
+                && (r.Status == StatusRezervacije.Odjavljena
+                    || r.Status == StatusRezervacije.Otkazana
+                    || r.Status == StatusRezervacije.NijeSePojavio))
             .Include(r => r.GostiURezervaciji)
-                .ThenInclude(rg => rg.Gost)
             .Include(r => r.Soba)
+            .Take(500)
             .ToListAsync();
 
         foreach (var rez in zavrseneRezervacije)
@@ -78,10 +84,8 @@ public class ArhivaService : IArhivaService
             return false;
         }
 
-        // Provjeri da li gost ima aktivne rezervacije
-        var aktivneRezervacije = gost.RezervacijeGosta?
-            .Any(rg => rg.Rezervacija != null &&
-                rg.Rezervacija.DatumOdlaska >= DateTime.UtcNow.Date) ?? false;
+        // Gost koji je vezan za bilo koju (nearhiviranu) rezervaciju se ne može arhivirati (FK)
+        var aktivneRezervacije = await _baza.RezervacijaGosti.AnyAsync(rg => rg.GostId == gostId);
 
         if (aktivneRezervacije)
         {
@@ -131,11 +135,10 @@ public class ArhivaService : IArhivaService
     // PRIVATNA METODA ZA ARHIVIRANJE REZERVACIJE
     private async Task ArhivirajRezervacijuAsync(Rezervacija rez, int? arhiviraoRecepcionerId = null)
     {
-        // Arhiviraj rezervaciju
         var arhiviranaRez = new ArhiviranaRezervacija
         {
             OriginalnaRezervacijaId = rez.IdRezervacije,
-            OriginalniGostId = rez.GostiURezervaciji?.FirstOrDefault()?.GostId ?? 0,
+            OriginalniGostId = rez.GostiURezervaciji?.OrderByDescending(g => g.JeGlavniGost).FirstOrDefault()?.GostId ?? 0,
             BrojRezervacije = rez.BrojRezervacije ?? "",
             SobaId = rez.SobaId,
             BrojSobe = rez.Soba?.BrojSobe ?? "Nepoznato",
@@ -159,34 +162,18 @@ public class ArhivaService : IArhivaService
             OriginalniRazlogOtkazivanja = rez.RazlogOtkazivanja,
             DatumArhiviranja = DateTime.UtcNow,
             ArhiviraoRecepcionerId = arhiviraoRecepcionerId ?? rez.RecepcionerId,
-            RazlogArhiviranja = RazlogArhiviranjaRezervacije.UspjesnoZavrsena
+            RazlogArhiviranja = rez.Status switch
+            {
+                StatusRezervacije.Otkazana => RazlogArhiviranjaRezervacije.OtkazanaOdGosta,
+                StatusRezervacije.NijeSePojavio => RazlogArhiviranjaRezervacije.NijeSePojavio,
+                StatusRezervacije.Odjavljena => RazlogArhiviranjaRezervacije.UspjesnoZavrsena,
+                _ => RazlogArhiviranjaRezervacije.PremjestenaUArhivu,
+            }
         };
 
         _baza.ArhiviraneRezervacije.Add(arhiviranaRez);
 
-        // Arhiviraj sve goste iz rezervacije (samo ako nemaju drugih aktivnih rezervacija)
-        if (rez.GostiURezervaciji != null)
-        {
-            foreach (var rg in rez.GostiURezervaciji.Where(x => x.Gost != null))
-            {
-                if (rg.Gost != null)
-                {
-                    // Provjeri da li gost ima drugih aktivnih rezervacija
-                    var imaDrugeRezervacije = await _baza.Rezervacije
-                        .AnyAsync(r => r.IdRezervacije != rez.IdRezervacije
-                            && r.GostiURezervaciji.Any(g => g.GostId == rg.GostId)
-                            && r.DatumOdlaska >= DateTime.UtcNow.Date);
-
-                    if (!imaDrugeRezervacije)
-                    {
-                        // Arhiviraj gosta jer nema više aktivnih rezervacija
-                        await ArhivirajGostaAsync(rg.Gost.IdGosta, arhiviraoRecepcionerId ?? rez.RecepcionerId);
-                    }
-                }
-            }
-        }
-
-        // Obriši rezervaciju
+        // Veze sa gostima (RezervacijaGost) se brišu kaskadno zajedno sa rezervacijom
         _baza.Rezervacije.Remove(rez);
         await _baza.SaveChangesAsync();
 

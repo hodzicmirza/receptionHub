@@ -13,6 +13,8 @@ public class KreirajRecepcioneraDto
     public string Prezime { get; set; } = null!;
 
     [Required(ErrorMessage = "Korisničko ime je obavezno")]
+    [StringLength(50, MinimumLength = 3, ErrorMessage = "Korisničko ime mora imati 3-50 karaktera")]
+    [RegularExpression(@"^[A-Za-z0-9._-]+$", ErrorMessage = "Korisničko ime smije sadržavati samo slova, brojeve i . _ -")]
     public string KorisnickoIme { get; set; } = null!;
 
     [EmailAddress(ErrorMessage = "Email nije ispravnog formata")]
@@ -24,7 +26,8 @@ public class KreirajRecepcioneraDto
     public TipPozicije Pozicija { get; set; }
 
     [Required(ErrorMessage = "Lozinka je obavezna")]
-    [MinLength(6, ErrorMessage = "Lozinka mora imati najmanje 6 karaktera")]
+    [StringLength(100, MinimumLength = 8, ErrorMessage = "Lozinka mora imati najmanje 8 karaktera")]
+    [RegularExpression(@"^(?=.*[A-Za-z])(?=.*\d).+$", ErrorMessage = "Lozinka mora sadržavati barem jedno slovo i jedan broj")]
     public string Lozinka { get; set; } = null!;
 
     public string? SlikaProfila { get; set; }

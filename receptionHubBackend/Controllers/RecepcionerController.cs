@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using receptionHubBackend.Controllers.Dtos;
 using receptionHubBackend.Data;
 using receptionHubBackend.Models;
@@ -19,16 +20,22 @@ public class RecepcionerController : ControllerBase
     private readonly ReceptionHubDbContext _baza;
     private readonly ILogService _logService;
     private readonly IPasswordHasher<Recepcioner> _passwordHasher;
+    private readonly IMemoryCache _cache;
 
     public RecepcionerController(
         ReceptionHubDbContext baza,
         ILogService logService,
-        IPasswordHasher<Recepcioner> passwordHasher)
+        IPasswordHasher<Recepcioner> passwordHasher,
+        IMemoryCache cache)
     {
         _baza = baza;
         _logService = logService;
         _passwordHasher = passwordHasher;
+        _cache = cache;
     }
+
+    // Poništava keširano stanje korisnika - promjena role/statusa/lozinke odmah važi za postojeće tokene
+    private void OcistiAuthKes(int id) => _cache.Remove(AuthenticationService.CacheKey(id));
 
     // GET SVE RECEPCIONERE - SAMO ADMIN
     [HttpGet]
@@ -37,13 +44,27 @@ public class RecepcionerController : ControllerBase
     {
         try
         {
-            var recepcioneri = await _baza.Recepcioneri
+            var recepcioneri = await _baza.Recepcioneri.AsNoTracking()
+                .OrderBy(r => r.Ime).ThenBy(r => r.Prezime)
                 .ToListAsync();
 
-            await _logService.LogInfoAsync(
-                $"Admin pregledao listu recepcionera ({recepcioneri.Count} korisnika)", "RecepcionerController");
+            var dtos = recepcioneri.Select(r => new RecepcionerDto
+            {
+                IdRecepcionera = r.IdRecepcionera,
+                Ime = r.Ime,
+                Prezime = r.Prezime,
+                KorisnickoIme = r.KorisnickoIme,
+                Email = r.Email,
+                BrojTelefona = r.BrojTelefona,
+                Pozicija = r.Pozicija.ToString(),
+                Aktivan = r.Aktivan,
+                DatumKreiranjaRacuna = r.DatumKreiranjaRacuna,
+                PosljednjiLogin = r.PosljednjiLogin,
+                SlikaProfila = r.SlikaProfila,
+                Napomena = r.Napomena
+            }).ToList();
 
-            return Ok(recepcioneri);
+            return Ok(dtos);
         }
         catch (Exception ex)
         {
@@ -90,16 +111,13 @@ public class RecepcionerController : ControllerBase
                 KorisnickoIme = recepcioner.KorisnickoIme,
                 Email = recepcioner.Email,
                 BrojTelefona = recepcioner.BrojTelefona,
-                Pozicija = recepcioner.Pozicija,
+                Pozicija = recepcioner.Pozicija.ToString(),
                 Aktivan = recepcioner.Aktivan,
                 DatumKreiranjaRacuna = recepcioner.DatumKreiranjaRacuna,
                 PosljednjiLogin = recepcioner.PosljednjiLogin,
                 SlikaProfila = recepcioner.SlikaProfila,
                 Napomena = recepcioner.Napomena
             };
-
-            await _logService.LogInfoAsync(
-                $"Pregled profila: {recepcioner.KorisnickoIme}", "RecepcionerController");
 
             return Ok(vratiRecepcionera);
         }
@@ -139,7 +157,7 @@ public class RecepcionerController : ControllerBase
             }
 
             // Provjera emaila
-            postoji = await _baza.Recepcioneri
+            postoji = !string.IsNullOrWhiteSpace(recepcionerDto.Email) && await _baza.Recepcioneri
                 .AnyAsync(r => r.Email == recepcionerDto.Email);
 
             if (postoji)
@@ -155,8 +173,8 @@ public class RecepcionerController : ControllerBase
             {
                 Ime = recepcionerDto.Ime,
                 Prezime = recepcionerDto.Prezime,
-                KorisnickoIme = recepcionerDto.KorisnickoIme,
-                Email = recepcionerDto.Email,
+                KorisnickoIme = recepcionerDto.KorisnickoIme.Trim(),
+                Email = string.IsNullOrWhiteSpace(recepcionerDto.Email) ? null : recepcionerDto.Email.Trim(),
                 BrojTelefona = recepcionerDto.BrojTelefona,
                 Pozicija = recepcionerDto.Pozicija,
                 Aktivan = true,
@@ -176,7 +194,7 @@ public class RecepcionerController : ControllerBase
                 KorisnickoIme = noviRecepcioner.KorisnickoIme,
                 Email = noviRecepcioner.Email,
                 BrojTelefona = noviRecepcioner.BrojTelefona,
-                Pozicija = noviRecepcioner.Pozicija,
+                Pozicija = noviRecepcioner.Pozicija.ToString(),
                 Aktivan = noviRecepcioner.Aktivan,
                 DatumKreiranjaRacuna = noviRecepcioner.DatumKreiranjaRacuna
             };
@@ -232,6 +250,20 @@ public class RecepcionerController : ControllerBase
                 return BadRequest(new { poruka = "Email nije ispravnog formata" });
             }
 
+            if (!string.IsNullOrEmpty(updateRecepcioneraDto.Email) &&
+                await _baza.Recepcioneri.AnyAsync(r => r.Email == updateRecepcioneraDto.Email && r.IdRecepcionera != id))
+            {
+                return BadRequest(new { poruka = "Email već koristi drugi korisnik" });
+            }
+
+            // Admin ne može sam sebi oduzeti admin prava niti deaktivirati vlastiti račun (zaključavanje sistema)
+            if (trenutniKorisnikId == id &&
+                ((updateRecepcioneraDto.Aktivan == false) ||
+                 (updateRecepcioneraDto.Pozicija.HasValue && updateRecepcioneraDto.Pozicija != recepcioner.Pozicija)))
+            {
+                return BadRequest(new { poruka = "Ne možete deaktivirati sebe niti promijeniti vlastitu poziciju" });
+            }
+
             // UPDATE PODATAKA
             recepcioner.Ime = updateRecepcioneraDto.Ime ?? recepcioner.Ime;
             recepcioner.Prezime = updateRecepcioneraDto.Prezime ?? recepcioner.Prezime;
@@ -251,6 +283,7 @@ public class RecepcionerController : ControllerBase
             }
 
             await _baza.SaveChangesAsync();
+            OcistiAuthKes(id);
 
             await _logService.LogAkcijuAsync(
                 $"Ažurirani podaci za: {recepcioner.KorisnickoIme}",
@@ -298,8 +331,8 @@ public class RecepcionerController : ControllerBase
                 return Forbid();
             }
 
-            // ADMIN MOZE IZMJENITI LOZNKU IAKO JE NE ZNA
-            if (trenutnaRola != "Admin")
+            // ADMIN MOZE IZMJENITI TUĐU LOZINKU IAKO JE NE ZNA - ali za VLASTITU lozinku uvijek treba stara
+            if (trenutnaRola != "Admin" || trenutniKorisnikId == id)
             {
                 var result = _passwordHasher.VerifyHashedPassword(
                     recepcioner,
@@ -321,6 +354,7 @@ public class RecepcionerController : ControllerBase
             recepcioner.LozinkaHash = _passwordHasher.HashPassword(recepcioner, novaLozinkaDto.NovaLozinka);
 
             await _baza.SaveChangesAsync();
+            OcistiAuthKes(id);
 
             await _logService.LogAkcijuAsync(
                 $"Promijenjena lozinka za korisnika: {recepcioner.KorisnickoIme}",
@@ -361,8 +395,24 @@ public class RecepcionerController : ControllerBase
                 return BadRequest(new { poruka = "Ne možete obrisati sami sebe" });
             }
 
+            // Recepcioner koji je kreirao rezervacije se ne može fizički obrisati (historija) - deaktivira se
+            var imaRezervacije = await _baza.Rezervacije.AnyAsync(r => r.RecepcionerId == id);
+            if (imaRezervacije)
+            {
+                recepcioner.Aktivan = false;
+                await _baza.SaveChangesAsync();
+                OcistiAuthKes(id);
+                await _logService.LogAkcijuAsync(
+                    $"Deaktiviran recepcioner (ima historiju rezervacija): {recepcioner.KorisnickoIme}",
+                    trenutniKorisnikId,
+                    null
+                );
+                return Ok(new { poruka = "Recepcioner ima historiju rezervacija pa je deaktiviran umjesto brisanja" });
+            }
+
             _baza.Recepcioneri.Remove(recepcioner);
             await _baza.SaveChangesAsync();
+            OcistiAuthKes(id);
 
             await _logService.LogAkcijuAsync(
                 $"Obrisan recepcioner: {recepcioner.KorisnickoIme}",

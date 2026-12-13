@@ -121,7 +121,7 @@ public class PdfService : IPdfService
                 tabela.AddCell(new Phrase(gost.Email ?? "-", fontSadrzaj));
                 tabela.AddCell(new Phrase(gost.Drzava ?? "-", fontSadrzaj));
                 tabela.AddCell(new Phrase(gost.TipGosta.ToString(), fontSadrzaj));
-                tabela.AddCell(new Phrase(gost.VIPGost ? "✓" : "✗", fontSadrzaj));
+                tabela.AddCell(new Phrase(gost.VIPGost ? "Da" : "Ne", fontSadrzaj));
                 tabela.AddCell(new Phrase(gost.VrijemeKreiranja.ToString("dd.MM.yyyy"), fontSadrzaj));
             }
 
@@ -213,12 +213,256 @@ public class PdfService : IPdfService
                         : rg.Gost?.NazivFirme ?? "-";
 
                     tabelaGosti.AddCell(new Phrase(ime, fontTekst));
+                    tabelaGosti.AddCell(new Phrase(rg.Gost?.TipGosta.ToString() ?? "-", fontTekst));
                     tabelaGosti.AddCell(new Phrase(rg.JeGlavniGost ? "DA" : "NE", fontTekst));
                     tabelaGosti.AddCell(new Phrase(rg.PosebneNapomene ?? "-", fontTekst));
                 }
 
                 document.Add(tabelaGosti);
             }
+
+            document.Close();
+            return stream.ToArray();
+        }
+    }
+
+    public async Task<byte[]> GenerisiIzvjestajRezervacijaPdfAsync(List<Rezervacija> rezervacije, DateTime? od, DateTime? @do)
+    {
+        using (var stream = new MemoryStream())
+        {
+            var document = new Document(PageSize.A4, 20, 20, 30, 30);
+            var writer = PdfWriter.GetInstance(document, stream);
+            document.Open();
+
+            var baseFont = BaseFont.CreateFont(BaseFont.HELVETICA, BaseFont.CP1250, BaseFont.NOT_EMBEDDED);
+            var fontNaslov = new Font(baseFont, 16f, Font.BOLD);
+            var fontZaglavlje = new Font(baseFont, 12f, Font.BOLD, BaseColor.White);
+            var fontSadrzaj = new Font(baseFont, 11f, Font.NORMAL, BaseColor.DarkGray);
+
+            string periodStr = "";
+            if (od.HasValue && @do.HasValue) periodStr = $" (Period: {od.Value:dd.MM.yyyy} - {@do.Value:dd.MM.yyyy})";
+            else if (od.HasValue) periodStr = $" (Od: {od.Value:dd.MM.yyyy})";
+            else if (@do.HasValue) periodStr = $" (Do: {@do.Value:dd.MM.yyyy})";
+
+            var naslov = new Paragraph($"IZVJEŠTAJ REZERVACIJA{periodStr}\nDatum štampe: {DateTime.Now:dd.MM.yyyy HH:mm}", new Font(baseFont, 18f, Font.BOLD, BaseColor.Black));
+            naslov.Alignment = Element.ALIGN_CENTER;
+            naslov.SpacingAfter = 30f;
+            document.Add(naslov);
+
+            var tabela = new PdfPTable(5);
+            tabela.WidthPercentage = 100f;
+            tabela.SetWidths(new float[] { 15f, 35f, 20f, 20f, 10f });
+
+            string[] zaglavlja = { "Soba", "Glavni Gost", "Dolazak", "Odlazak", "Status" };
+            foreach (var zag in zaglavlja)
+            {
+                var cell = new PdfPCell(new Phrase(zag, fontZaglavlje))
+                {
+                    BackgroundColor = new BaseColor(41, 128, 185),
+                    HorizontalAlignment = Element.ALIGN_CENTER,
+                    VerticalAlignment = Element.ALIGN_MIDDLE,
+                    Padding = 8f,
+                    BorderColor = BaseColor.White
+                };
+                tabela.AddCell(cell);
+            }
+
+            var sortiraneRez = rezervacije.OrderBy(r => r.Soba?.BrojSobe ?? "ZZZ").ThenBy(r => r.DatumDolaska).ToList();
+            bool obojiRed = false;
+
+            foreach (var rez in sortiraneRez)
+            {
+                var bgColor = obojiRed ? new BaseColor(245, 245, 245) : BaseColor.White;
+
+                var glavniGost = rez.GostiURezervaciji?.FirstOrDefault(rg => rg.JeGlavniGost)?.Gost;
+                var imeGosta = glavniGost != null 
+                    ? (glavniGost.TipGosta == TipGosta.FizickoLice ? $"{glavniGost.Ime} {glavniGost.Prezime}" : glavniGost.NazivFirme)
+                    : "Nije dodijeljen";
+
+                var statusStr = rez.Status == StatusRezervacije.Potvrdjena ? "Potvrđena" :
+                                rez.Status == StatusRezervacije.Prijavljena ? "Prijavljena" :
+                                rez.Status == StatusRezervacije.Odjavljena ? "Odjavljena" :
+                                rez.Status == StatusRezervacije.Otkazana ? "Otkazana" : "Nepoznato";
+
+                tabela.AddCell(new PdfPCell(new Phrase(rez.Soba?.BrojSobe ?? "-", fontSadrzaj)) { BackgroundColor = bgColor, Padding = 6f, HorizontalAlignment = Element.ALIGN_CENTER, BorderColor = BaseColor.LightGray });
+                tabela.AddCell(new PdfPCell(new Phrase(imeGosta, fontSadrzaj)) { BackgroundColor = bgColor, Padding = 6f, BorderColor = BaseColor.LightGray });
+                tabela.AddCell(new PdfPCell(new Phrase(rez.DatumDolaska.ToString("dd.MM.yyyy"), fontSadrzaj)) { BackgroundColor = bgColor, Padding = 6f, HorizontalAlignment = Element.ALIGN_CENTER, BorderColor = BaseColor.LightGray });
+                tabela.AddCell(new PdfPCell(new Phrase(rez.DatumOdlaska.ToString("dd.MM.yyyy"), fontSadrzaj)) { BackgroundColor = bgColor, Padding = 6f, HorizontalAlignment = Element.ALIGN_CENTER, BorderColor = BaseColor.LightGray });
+                tabela.AddCell(new PdfPCell(new Phrase(statusStr, fontSadrzaj)) { BackgroundColor = bgColor, Padding = 6f, HorizontalAlignment = Element.ALIGN_CENTER, BorderColor = BaseColor.LightGray });
+
+                obojiRed = !obojiRed;
+            }
+
+            document.Add(tabela);
+            document.Close();
+            return stream.ToArray();
+        }
+    }
+
+    public async Task<byte[]> GenerisiZauzeteSobePdfAsync(List<Soba> sobe)
+    {
+        using (var stream = new MemoryStream())
+        {
+            var document = new Document(PageSize.A4, 20, 20, 30, 30);
+            var writer = PdfWriter.GetInstance(document, stream);
+            document.Open();
+
+            var baseFont = BaseFont.CreateFont(BaseFont.HELVETICA, BaseFont.CP1250, BaseFont.NOT_EMBEDDED);
+            var fontNaslov = new Font(baseFont, 16f, Font.BOLD);
+            var fontZaglavlje = new Font(baseFont, 12f, Font.BOLD, BaseColor.White);
+            var fontSadrzaj = new Font(baseFont, 11f, Font.NORMAL, BaseColor.DarkGray);
+
+            // Naslov
+            var naslov = new Paragraph($"LISTA ZAUZETIH I REZERVISANIH SOBA\nDatum: {DateTime.Now:dd.MM.yyyy HH:mm}", new Font(baseFont, 18f, Font.BOLD, BaseColor.Black));
+            naslov.Alignment = Element.ALIGN_CENTER;
+            naslov.SpacingAfter = 30f;
+            document.Add(naslov);
+
+            // Tabela
+            var tabela = new PdfPTable(4);
+            tabela.WidthPercentage = 100f;
+            tabela.SetWidths(new float[] { 15f, 40f, 22.5f, 22.5f });
+
+            // Zaglavlje
+            string[] zaglavlja = { "Soba", "Glavni Gost", "Dolazak", "Odlazak" };
+            foreach (var zag in zaglavlja)
+            {
+                var cell = new PdfPCell(new Phrase(zag, fontZaglavlje))
+                {
+                    BackgroundColor = new BaseColor(41, 128, 185), // Plava boja zaglavlja
+                    HorizontalAlignment = Element.ALIGN_CENTER,
+                    VerticalAlignment = Element.ALIGN_MIDDLE,
+                    Padding = 8f,
+                    BorderColor = BaseColor.White
+                };
+                tabela.AddCell(cell);
+            }
+
+            // Podaci
+            bool obojiRed = false;
+            foreach (var soba in sobe)
+            {
+                var aktivneRezervacije = soba.Rezervacije?
+                    .Where(r => r.Status != StatusRezervacije.Otkazana && r.Status != StatusRezervacije.Odjavljena)
+                    .OrderBy(r => r.DatumDolaska)
+                    .ToList();
+
+                var bgColor = obojiRed ? new BaseColor(245, 245, 245) : BaseColor.White;
+
+                if (aktivneRezervacije != null && aktivneRezervacije.Any())
+                {
+                    foreach (var rez in aktivneRezervacije)
+                    {
+                        var glavniGost = rez.GostiURezervaciji?.FirstOrDefault(rg => rg.JeGlavniGost)?.Gost;
+                        var imeGosta = glavniGost != null 
+                            ? (glavniGost.TipGosta == TipGosta.FizickoLice ? $"{glavniGost.Ime} {glavniGost.Prezime}" : glavniGost.NazivFirme)
+                            : "Nije dodijeljen";
+
+                        tabela.AddCell(new PdfPCell(new Phrase(soba.BrojSobe, fontSadrzaj)) { BackgroundColor = bgColor, Padding = 6f, HorizontalAlignment = Element.ALIGN_CENTER, BorderColor = BaseColor.LightGray });
+                        tabela.AddCell(new PdfPCell(new Phrase(imeGosta, fontSadrzaj)) { BackgroundColor = bgColor, Padding = 6f, BorderColor = BaseColor.LightGray });
+                        tabela.AddCell(new PdfPCell(new Phrase(rez.DatumDolaska.ToString("dd.MM.yyyy"), fontSadrzaj)) { BackgroundColor = bgColor, Padding = 6f, HorizontalAlignment = Element.ALIGN_CENTER, BorderColor = BaseColor.LightGray });
+                        tabela.AddCell(new PdfPCell(new Phrase(rez.DatumOdlaska.ToString("dd.MM.yyyy"), fontSadrzaj)) { BackgroundColor = bgColor, Padding = 6f, HorizontalAlignment = Element.ALIGN_CENTER, BorderColor = BaseColor.LightGray });
+                    }
+                }
+                else
+                {
+                    tabela.AddCell(new PdfPCell(new Phrase(soba.BrojSobe, fontSadrzaj)) { BackgroundColor = bgColor, Padding = 6f, HorizontalAlignment = Element.ALIGN_CENTER, BorderColor = BaseColor.LightGray });
+                    tabela.AddCell(new PdfPCell(new Phrase("Nema aktivnih", fontSadrzaj)) { BackgroundColor = bgColor, Padding = 6f, BorderColor = BaseColor.LightGray });
+                    tabela.AddCell(new PdfPCell(new Phrase("-", fontSadrzaj)) { BackgroundColor = bgColor, Padding = 6f, HorizontalAlignment = Element.ALIGN_CENTER, BorderColor = BaseColor.LightGray });
+                    tabela.AddCell(new PdfPCell(new Phrase("-", fontSadrzaj)) { BackgroundColor = bgColor, Padding = 6f, HorizontalAlignment = Element.ALIGN_CENTER, BorderColor = BaseColor.LightGray });
+                }
+                
+                obojiRed = !obojiRed;
+            }
+
+            document.Add(tabela);
+            document.Close();
+
+            return stream.ToArray();
+        }
+    }
+
+    public async Task<byte[]> GenerisiStanjeSobaPrintPdfAsync(List<Soba> sobe)
+    {
+        using (var stream = new MemoryStream())
+        {
+            var document = new Document(PageSize.A4.Rotate(), 5, 5, 10, 10); // Landscape
+            var writer = PdfWriter.GetInstance(document, stream);
+            document.Open();
+
+            var baseFont = BaseFont.CreateFont(BaseFont.HELVETICA, BaseFont.CP1250, BaseFont.NOT_EMBEDDED);
+            var fontSobaBr = new Font(baseFont, 14f, Font.BOLD);
+            var fontLabela = new Font(baseFont, 6f, Font.NORMAL);
+            var fontTekst = new Font(baseFont, 6f, Font.NORMAL);
+            var fontTip = new Font(baseFont, 6f, Font.BOLD);
+
+            var glavnaTabela = new PdfPTable(3);
+            glavnaTabela.WidthPercentage = 100f;
+            glavnaTabela.SetWidths(new float[] { 33.3f, 33.3f, 33.3f });
+
+            int numRows = (int)Math.Ceiling(sobe.Count / 3.0);
+            
+            for (int row = 0; row < numRows; row++)
+            {
+                for (int col = 0; col < 3; col++)
+                {
+                    int index = col * numRows + row;
+                    if (index < sobe.Count)
+                    {
+                        var soba = sobe[index];
+                        var kartica = new PdfPTable(2);
+                        kartica.WidthPercentage = 100f;
+                        kartica.SetWidths(new float[] { 25f, 75f });
+
+                        // Red 1
+                        var celijaBrojSobe = new PdfPCell();
+                        celijaBrojSobe.AddElement(new Paragraph(soba.BrojSobe, fontSobaBr) { Alignment = Element.ALIGN_CENTER });
+                        celijaBrojSobe.VerticalAlignment = Element.ALIGN_MIDDLE;
+                        celijaBrojSobe.PaddingBottom = 2f;
+                        celijaBrojSobe.PaddingTop = 2f;
+                        kartica.AddCell(celijaBrojSobe);
+
+                        var celijaTip = new PdfPCell();
+                        string opisKreveta = soba.ImaDodatniKrevet ? " + POMOĆNI KREVET" : "";
+                        string osnovniKreveti = (soba.BrojBracnihKreveta ?? 0) > 0 ? "BRAČNI KREVET" : "ODVOJENI KREVETI";
+                        celijaTip.AddElement(new Paragraph($"{soba.TipSobe.ToString().ToUpper()}\n{osnovniKreveti}{opisKreveta}", fontTip) { Alignment = Element.ALIGN_LEFT });
+                        celijaTip.AddElement(new Paragraph($"1={soba.CijenaPoNociBAM:F2}", fontTekst) { Alignment = Element.ALIGN_RIGHT });
+                        celijaTip.VerticalAlignment = Element.ALIGN_MIDDLE;
+                        celijaTip.PaddingBottom = 2f;
+                        celijaTip.PaddingTop = 2f;
+                        kartica.AddCell(celijaTip);
+
+                        // Red 2: Gost
+                        kartica.AddCell(new PdfPCell(new Phrase("GOST", fontLabela)) { PaddingBottom = 2f, PaddingTop = 2f, BackgroundColor = BaseColor.LightGray });
+                        kartica.AddCell(new PdfPCell(new Phrase(" ", fontTekst)) { PaddingBottom = 2f, PaddingTop = 2f });
+
+                        // Redovi
+                        string[] labele = { "BROJ OSOBA", "CHECK IN", "CHECK OUT", "BROJ NOĆENJA", "POPUST %", "CIJENA" };
+                        foreach (var labela in labele)
+                        {
+                            kartica.AddCell(new PdfPCell(new Phrase(labela, fontLabela)) { BackgroundColor = BaseColor.LightGray, Padding = 1f, PaddingLeft = 2f });
+                            kartica.AddCell(new PdfPCell(new Phrase(" ", fontTekst)) { Padding = 1f });
+                        }
+
+                        var omotacKartice = new PdfPCell(kartica);
+                        omotacKartice.Padding = 2f;
+                        omotacKartice.Border = Rectangle.NO_BORDER;
+                        glavnaTabela.AddCell(omotacKartice);
+                    }
+                    else
+                    {
+                        var praznaCelija = new PdfPCell(new Phrase(" "));
+                        praznaCelija.Border = Rectangle.NO_BORDER;
+                        glavnaTabela.AddCell(praznaCelija);
+                    }
+                }
+            }
+
+            document.Add(glavnaTabela);
+
+            var ukupnoPar = new Paragraph($"\nUKUPNO: 0", fontTip);
+            ukupnoPar.Alignment = Element.ALIGN_RIGHT;
+            document.Add(ukupnoPar);
 
             document.Close();
             return stream.ToArray();
