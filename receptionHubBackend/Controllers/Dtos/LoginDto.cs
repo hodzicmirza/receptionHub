@@ -4,10 +4,10 @@ namespace receptionHubBackend.Controllers.Dtos;
 
 public class LoginDto
 {
-    [Required(ErrorMessage = "Korisnicko ime je obavezno")]
-    public string KorisnickoIme { get; set; }= null!;
+    [Required(ErrorMessage = "Username is required")]
+    public string Username { get; set; }= null!;
 
-    [Required(ErrorMessage = "Lozinka je obavezna")]
-    public string Lozinka { get; set; } = null!;
+    [Required(ErrorMessage = "Password is required")]
+    public string Password { get; set; } = null!;
 
 }

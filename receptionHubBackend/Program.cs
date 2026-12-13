@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.IdentityModel.Tokens;
 using receptionHubBackend.Data;
-using receptionHubBackend.Lokalizacija;
+using receptionHubBackend.Localization;
 using receptionHubBackend.Models;
 using receptionHubBackend.Services;
 
@@ -20,11 +20,11 @@ public class Program
     {
         var builder = WebApplication.CreateBuilder(args);
 
-        // BAZA
+        // DATABASE
         var connectionString =
             builder.Configuration.GetConnectionString("DefaultConnection")
             ?? throw new InvalidOperationException(
-                "ConnectionStrings:DefaultConnection nije konfigurisan! Koristi user-secrets."
+                "ConnectionStrings:DefaultConnection is not configured. Use user-secrets."
             );
         builder.Services.AddDbContext<ReceptionHubDbContext>(options =>
             options.UseNpgsql(connectionString, npgsql => npgsql.EnableRetryOnFailure(3))
@@ -34,11 +34,11 @@ public class Program
         var jwtKey =
             builder.Configuration["Jwt:Key"]
             ?? throw new InvalidOperationException(
-                "JWT Key nije konfigurisan! Koristi user-secrets."
+                "Jwt:Key is not configured. Use user-secrets."
             );
         if (Encoding.UTF8.GetByteCount(jwtKey) < 32)
         {
-            throw new InvalidOperationException("JWT Key mora imati najmanje 32 bajta (256 bita).");
+            throw new InvalidOperationException("Jwt:Key must be at least 32 bytes (256 bits).");
         }
 
         builder
@@ -59,8 +59,8 @@ public class Program
                     ClockSkew = TimeSpan.FromSeconds(30),
                 };
 
-                // Token prestaje važiti odmah kada se korisnik deaktivira, obriše,
-                // promijeni mu se rola ili lozinka (security stamp).
+                // A token stops being valid as soon as the user is deactivated or deleted,
+                // or their role or password changes (security stamp).
                 options.Events = new JwtBearerEvents
                 {
                     OnTokenValidated = async context =>
@@ -70,33 +70,33 @@ public class Program
                         var roleClaim = context.Principal?.FindFirst(ClaimTypes.Role)?.Value;
                         if (!int.TryParse(idClaim, out var userId))
                         {
-                            context.Fail("Neispravan token");
+                            context.Fail("Invalid token");
                             return;
                         }
 
                         var cache = context.HttpContext.RequestServices.GetRequiredService<IMemoryCache>();
-                        var stanje = await cache.GetOrCreateAsync(
+                        var state = await cache.GetOrCreateAsync(
                             AuthenticationService.CacheKey(userId),
                             async entry =>
                             {
                                 entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(60);
                                 var db = context.HttpContext.RequestServices.GetRequiredService<ReceptionHubDbContext>();
                                 return await db
-                                    .Recepcioneri.AsNoTracking()
-                                    .Where(r => r.IdRecepcionera == userId)
-                                    .Select(r => new KorisnikStanje(r.Aktivan, r.Pozicija.ToString(), r.LozinkaHash))
+                                    .Receptionists.AsNoTracking()
+                                    .Where(r => r.ReceptionistId == userId)
+                                    .Select(r => new UserState(r.IsActive, r.Role.ToString(), r.PasswordHash))
                                     .FirstOrDefaultAsync();
                             }
                         );
 
                         if (
-                            stanje == null
-                            || !stanje.Aktivan
-                            || stanje.Pozicija != roleClaim
-                            || AuthenticationService.Stamp(stanje.LozinkaHash) != stampClaim
+                            state == null
+                            || !state.IsActive
+                            || state.Role != roleClaim
+                            || AuthenticationService.Stamp(state.PasswordHash) != stampClaim
                         )
                         {
-                            context.Fail("Korisnički račun više nije važeći");
+                            context.Fail("The user account is no longer valid");
                         }
                     },
                 };
@@ -104,7 +104,7 @@ public class Program
 
         builder.Services.AddAuthorization();
 
-        // CORS - dozvoljeni origin-i se mogu prepisati kroz konfiguraciju (Cors:Origins)
+        // CORS - allowed origins can be overridden in configuration (Cors:Origins)
         var corsOrigins =
             builder.Configuration.GetSection("Cors:Origins").Get<string[]>()
             ?? new[] { "http://localhost:5173", "http://localhost:8080", "http://localhost:8081" };
@@ -121,26 +121,26 @@ public class Program
             );
         });
 
-        // SERVISI
+        // SERVICES
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddScoped<ILogService, LogService>();
         builder.Services.AddScoped<IAuthenticationService, AuthenticationService>();
-        builder.Services.AddScoped<IArhivaService, ArhivaService>();
+        builder.Services.AddScoped<IArchiveService, ArchiveService>();
         builder.Services.AddScoped<IPdfService, PdfService>();
-        builder.Services.AddScoped<ISobaStatusService, SobaStatusService>();
+        builder.Services.AddScoped<IRoomStatusService, RoomStatusService>();
 
         // PASSWORD HASHER
-        builder.Services.AddScoped<IPasswordHasher<Recepcioner>, PasswordHasher<Recepcioner>>();
+        builder.Services.AddScoped<IPasswordHasher<Receptionist>, PasswordHasher<Receptionist>>();
 
-        // AUTOMATSKO ARHIVIRANJE I SINKRONIZACIJA
-        builder.Services.AddHostedService<AutomatskoArhiviranjeService>();
+        // AUTOMATIC ARCHIVING AND SYNC
+        builder.Services.AddHostedService<ArchivingBackgroundService>();
         builder.Services.AddHostedService<BookingSyncBackgroundService>();
         builder.Services.AddHostedService<RoomStatusBackgroundService>();
 
-        // KESIRANJE
+        // CACHING
         builder.Services.AddMemoryCache();
 
-        // KOMPRESIJA ODGOVORA (JSON liste i PDF-ovi su znatno manji)
+        // RESPONSE COMPRESSION (JSON lists and PDFs get much smaller)
         builder.Services.AddResponseCompression(options =>
         {
             options.EnableForHttps = true;
@@ -148,17 +148,17 @@ public class Program
             options.Providers.Add<GzipCompressionProvider>();
         });
 
-        // Maksimalna veličina zahtjeva (slike dokumenata kao base64) - 15 MB
+        // Maximum request size (document images as base64) - 15 MB
         builder.WebHost.ConfigureKestrel(k => k.Limits.MaxRequestBodySize = 15 * 1024 * 1024);
 
-        // RATE LIMITING - po IP adresi (Host header se može lažirati)
+        // RATE LIMITING - by IP address (the Host header can be spoofed)
         builder.Services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             options.OnRejected = async (ctx, token) =>
             {
                 await ctx.HttpContext.Response.WriteAsJsonAsync(
-                    new { poruka = Prevodilac.Prevedi("Previše zahtjeva. Pokušajte ponovo za minutu.", ctx.HttpContext) },
+                    new { message = Translator.Translate("Too many requests. Try again in a minute.", ctx.HttpContext) },
                     token
                 );
             };
@@ -167,7 +167,7 @@ public class Program
                 RateLimitPartition.GetFixedWindowLimiter(
                     partitionKey: httpContext.User.Identity?.IsAuthenticated == true
                         ? "u:" + httpContext.User.FindFirst(ClaimTypes.NameIdentifier)?.Value
-                        : "ip:" + (httpContext.Connection.RemoteIpAddress?.ToString() ?? "nepoznato"),
+                        : "ip:" + (httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
                     factory: _ => new FixedWindowRateLimiterOptions
                     {
                         AutoReplenishment = true,
@@ -177,12 +177,27 @@ public class Program
                 )
             );
 
-            // Login - zaštita od brute-force napada
+            // Phone document capture (anonymous, token in the URL) - limits guessing and upload spam
+            options.AddPolicy(
+                "document-capture",
+                httpContext =>
+                    RateLimitPartition.GetFixedWindowLimiter(
+                        partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                        factory: _ => new FixedWindowRateLimiterOptions
+                        {
+                            AutoReplenishment = true,
+                            PermitLimit = 30,
+                            Window = TimeSpan.FromMinutes(1),
+                        }
+                    )
+            );
+
+            // Login - protection against brute-force attacks
             options.AddPolicy(
                 "login",
                 httpContext =>
                     RateLimitPartition.GetFixedWindowLimiter(
-                        partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "nepoznato",
+                        partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                         factory: _ => new FixedWindowRateLimiterOptions
                         {
                             AutoReplenishment = true,
@@ -193,9 +208,9 @@ public class Program
             );
         });
 
-        // KONTROLERI
+        // CONTROLLERS
         builder
-            .Services.AddControllers(o => o.Filters.Add<PrevodFilter>())
+            .Services.AddControllers(o => o.Filters.Add<TranslationFilter>())
             .AddJsonOptions(options =>
             {
                 options.JsonSerializerOptions.ReferenceHandler = System
@@ -208,13 +223,13 @@ public class Program
 
         var app = builder.Build();
 
-        // Globalni handler - nikad ne vraćaj stack trace / poruke izuzetaka klijentu
+        // Global handler - never return stack traces or exception messages to the client
         app.UseExceptionHandler(errorApp =>
             errorApp.Run(async context =>
             {
                 context.Response.StatusCode = StatusCodes.Status500InternalServerError;
                 await context.Response.WriteAsJsonAsync(
-                    new { poruka = Prevodilac.Prevedi("Došlo je do greške na serveru", context) }
+                    new { message = Translator.Translate("Something went wrong on the server", context) }
                 );
             })
         );
@@ -225,7 +240,7 @@ public class Program
             app.UseHttpsRedirection();
         }
 
-        // Sigurnosna zaglavlja
+        // Security headers
         app.Use(
             async (context, next) =>
             {
@@ -240,12 +255,12 @@ public class Program
 
         app.UseResponseCompression();
 
-        // CORS - mora biti prije Auth
+        // CORS - must come before auth
         app.UseCors("ReactFrontend");
 
         app.UseAuthentication();
 
-        // Rate limiting - poslije autentifikacije da bi particija po korisniku radila
+        // Rate limiting - after authentication so that per-user partitioning works
         app.UseRateLimiter();
 
         app.UseAuthorization();
@@ -256,4 +271,4 @@ public class Program
     }
 }
 
-public record KorisnikStanje(bool Aktivan, string Pozicija, string LozinkaHash);
+public record UserState(bool IsActive, string Role, string PasswordHash);

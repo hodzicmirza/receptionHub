@@ -1,0 +1,67 @@
+import { section } from "../types";
+
+/** Taking a photo of a guest's document with a phone (QR code on the desktop, camera page on the phone). */
+export const capture = section(
+  {
+    // Desktop
+    scanWithPhone: "Slikaj telefonom",
+    dialogTitle: "Slikajte dokument telefonom",
+    dialogDescription: "Skenirajte QR kod kamerom telefona. Na telefonu će se otvoriti stranica za slikanje dokumenta.",
+    sameNetwork: "Telefon mora biti na istoj mreži (Wi-Fi) kao ovaj računar.",
+    waiting: "Čeka se fotografija sa telefona...",
+    received: "Fotografija dokumenta je primljena",
+    expiresIn: "Link važi još {minutes} min",
+    expired: "Link je istekao.",
+    newCode: "Novi QR kod",
+    copyLink: "Kopiraj link",
+    linkCopied: "Link je kopiran",
+    localhostWarning: "Aplikacija je otvorena preko localhost adrese, a IP adresa računara na mreži nije pronađena. Otvorite aplikaciju preko IP adrese računara (npr. http://192.168.1.10:8080) pa pokušajte ponovo.",
+    createError: "Nije moguće napraviti QR kod",
+    // Phone
+    pageTitle: "Slikanje dokumenta",
+    pageSubtitle: "ReceptionHub · recepcija",
+    instructions: "Slikajte ličnu kartu ili pasoš gosta. Dokument neka bude ravno, dobro osvijetljen i cijeli u kadru.",
+    takePhoto: "Slikaj dokument",
+    retake: "Slikaj ponovo",
+    send: "Pošalji na računar",
+    sending: "Šaljem...",
+    sent: "Fotografija je poslana",
+    sentHint: "Fotografija se prikazuje na računaru. Ovu stranicu možete zatvoriti.",
+    checking: "Provjeravam link...",
+    invalidLink: "Link je istekao ili je već iskorišten",
+    invalidLinkHint: "Na računaru otvorite novi QR kod i skenirajte ga ponovo.",
+    processError: "Fotografiju nije moguće obraditi. Pokušajte ponovo.",
+    uploadError: "Slanje nije uspjelo. Provjerite vezu i pokušajte ponovo.",
+  },
+  {
+    // Desktop
+    scanWithPhone: "Scan with phone",
+    dialogTitle: "Take a photo of the document with your phone",
+    dialogDescription: "Scan the QR code with your phone's camera. A page for photographing the document opens on the phone.",
+    sameNetwork: "The phone must be on the same network (Wi-Fi) as this computer.",
+    waiting: "Waiting for the photo from the phone...",
+    received: "Document photo received",
+    expiresIn: "The link is valid for {minutes} more min",
+    expired: "The link has expired.",
+    newCode: "New QR code",
+    copyLink: "Copy link",
+    linkCopied: "Link copied",
+    localhostWarning: "The app is open on localhost and the computer's network IP address was not found. Open the app using the computer's IP address (e.g. http://192.168.1.10:8080) and try again.",
+    createError: "Could not create the QR code",
+    // Phone
+    pageTitle: "Document photo",
+    pageSubtitle: "ReceptionHub · front desk",
+    instructions: "Take a photo of the guest's ID card or passport. Keep the document flat, well lit and fully in the frame.",
+    takePhoto: "Take photo",
+    retake: "Retake",
+    send: "Send to computer",
+    sending: "Sending...",
+    sent: "Photo sent",
+    sentHint: "The photo now shows on the computer. You can close this page.",
+    checking: "Checking the link...",
+    invalidLink: "The link has expired or was already used",
+    invalidLinkHint: "Open a new QR code on the computer and scan it again.",
+    processError: "The photo could not be processed. Please try again.",
+    uploadError: "Sending failed. Check your connection and try again.",
+  }
+);

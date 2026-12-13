@@ -3,10 +3,10 @@ namespace receptionHubBackend.Services
 {
     public interface ILogService
     {
-        Task LogInfoAsync(string poruka, string? izvor = null);
-        Task LogUpozorenjeAsync(string poruka, string? izvor = null);
-        Task LogGreskuAsync(string poruka, Exception? ex = null, string? izvor = null);
-        Task LogAkcijuAsync(string poruka, int? recepcionerId = null, int? gostId = null);
-        Task LogHttpZahtjevAsync(string metoda, string putanja, int statusKod, long trajanjeMs);
+        Task LogInfoAsync(string message, string? source = null);
+        Task LogWarningAsync(string message, string? source = null);
+        Task LogErrorAsync(string message, Exception? ex = null, string? source = null);
+        Task LogActionAsync(string message, int? receptionistId = null, int? guestId = null);
+        Task LogHttpRequestAsync(string method, string path, int statusCode, long durationMs);
     }
 }

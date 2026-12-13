@@ -10,207 +10,207 @@ namespace receptionHubBackend.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
-[Authorize(Roles = "Admin")] // SAMO ADMIN MOZE VIDJETI LOGOVE
+[Authorize(Roles = "Admin")] // ONLY ADMINS CAN SEE LOGS
 public class LogController : ControllerBase
 {
-    private readonly ReceptionHubDbContext _baza;
+    private readonly ReceptionHubDbContext _db;
     private readonly ILogService _logService;
 
-    public LogController(ReceptionHubDbContext baza, ILogService logService)
+    public LogController(ReceptionHubDbContext db, ILogService logService)
     {
-        _baza = baza;
+        _db = db;
         _logService = logService;
     }
 
-    // PREGLED SVIH LOGOVA
+    // ALL LOGS
     [HttpGet]
-    public async Task<ActionResult<object>> DajLogove(
-        [FromQuery] int stranica = 1,
-        [FromQuery] int poStranici = 50,
-        [FromQuery] TipLoga? tip = null,
-        [FromQuery] DateTime? od = null,
-        [FromQuery] DateTime? doDatuma = null,
-        [FromQuery] int? recepcionerId = null,
-        [FromQuery] int? gostId = null,
-        [FromQuery] int? statusKod = null)
+    public async Task<ActionResult<object>> GetLogs(
+        [FromQuery] int page = 1,
+        [FromQuery] int perPage = 50,
+        [FromQuery] LogType? type = null,
+        [FromQuery] DateTime? from = null,
+        [FromQuery] DateTime? toDate = null,
+        [FromQuery] int? receptionistId = null,
+        [FromQuery] int? guestId = null,
+        [FromQuery] int? statusCode = null)
     {
         try
         {
-            var query = _baza.Logovi.AsQueryable();
+            var query = _db.Logs.AsQueryable();
 
-            // FILTRIRANJ
-            if (tip.HasValue)
-                query = query.Where(l => l.Tip == tip.Value);
+            // FILTERING
+            if (type.HasValue)
+                query = query.Where(l => l.Type == type.Value);
 
-            if (od.HasValue)
-                query = query.Where(l => l.Vrijeme >= od.Value);
+            if (from.HasValue)
+                query = query.Where(l => l.Time >= from.Value);
 
-            if (doDatuma.HasValue)
-                query = query.Where(l => l.Vrijeme <= doDatuma.Value);
+            if (toDate.HasValue)
+                query = query.Where(l => l.Time <= toDate.Value);
 
-            if (recepcionerId.HasValue)
-                query = query.Where(l => l.RecepcionerId == recepcionerId.Value);
+            if (receptionistId.HasValue)
+                query = query.Where(l => l.ReceptionistId == receptionistId.Value);
 
-            if (gostId.HasValue)
-                query = query.Where(l => l.GostId == gostId.Value);
+            if (guestId.HasValue)
+                query = query.Where(l => l.GuestId == guestId.Value);
 
-            if (statusKod.HasValue)
-                query = query.Where(l => l.StatusKod == statusKod.Value);
+            if (statusCode.HasValue)
+                query = query.Where(l => l.StatusCode == statusCode.Value);
 
-            // UKUPAN BROJ LOGOVA
-            var ukupno = await query.CountAsync();
+            // TOTAL LOG COUNT
+            var total = await query.CountAsync();
 
-            // SORTIRANJE
-            var logovi = await query
-                .OrderByDescending(l => l.Vrijeme) // Najnoviji prvi
-                .Skip((stranica - 1) * poStranici)
-                .Take(poStranici)
+            // SORTING
+            var logs = await query
+                .OrderByDescending(l => l.Time) // Newest first
+                .Skip((page - 1) * perPage)
+                .Take(perPage)
                 .Select(l => new LogDto
                 {
                     Id = l.Id,
-                    Vrijeme = l.Vrijeme,
-                    Tip = l.Tip,
-                    Poruka = l.Poruka,
-                    Detalji = l.Detalji,
-                    Izvor = l.Izvor,
-                    RecepcionerId = l.RecepcionerId,
-                    GostId = l.GostId,
-                    KorisnickoIme = l.KorisnickoIme,
-                    HttpMetoda = l.HttpMetoda,
-                    Putanja = l.Putanja,
-                    StatusKod = l.StatusKod,
-                    IPAdresa = l.IPAdresa,
-                    TrajanjeMs = l.TrajanjeMs,
-                    TipIzuzetka = l.TipIzuzetka
+                    Time = l.Time,
+                    Type = l.Type,
+                    Message = l.Message,
+                    Details = l.Details,
+                    Source = l.Source,
+                    ReceptionistId = l.ReceptionistId,
+                    GuestId = l.GuestId,
+                    Username = l.Username,
+                    HttpMethod = l.HttpMethod,
+                    Path = l.Path,
+                    StatusCode = l.StatusCode,
+                    IpAddress = l.IpAddress,
+                    DurationMs = l.DurationMs,
+                    ExceptionType = l.ExceptionType
                 })
                 .ToListAsync();
 
             await _logService.LogInfoAsync(
-                $"Admin pregledao logove (stranica {stranica}, {logovi.Count} zapisa)",
+                $"Admin viewed logs (page {page}, {logs.Count} records)",
                 "LogController"
             );
 
             return Ok(new
             {
-                podaci = logovi,
-                ukupno,
-                stranica,
-                poStranici,
-                ukupnoStranica = (int)Math.Ceiling(ukupno / (double)poStranici)
+                data = logs,
+                total,
+                page,
+                perPage,
+                totalPages = (int)Math.Ceiling(total / (double)perPage)
             });
         }
         catch (Exception ex)
         {
-            await _logService.LogGreskuAsync(
-                "Greška pri dohvatanju logova",
+            await _logService.LogErrorAsync(
+                "Error loading logs",
                 ex,
                 "LogController"
             );
-            return StatusCode(500, new { poruka = "Došlo je do greške pri dohvatanju logova" });
+            return StatusCode(500, new { message = "Could not load the logs" });
         }
     }
 
-    // GET ODREDENI LOG
+    // GET ONE LOG
     [HttpGet("{id}")]
-    public async Task<ActionResult<LogDto>> DajLog(int id)
+    public async Task<ActionResult<LogDto>> GetLog(int id)
     {
         try
         {
-            var log = await _baza.Logovi.FindAsync(id);
+            var log = await _db.Logs.FindAsync(id);
 
             if (log == null)
             {
-                await _logService.LogUpozorenjeAsync(
-                    $"Pokušaj pristupa nepostojećem logu ID: {id}",
+                await _logService.LogWarningAsync(
+                    $"Attempt to open a non-existent log ID: {id}",
                     "LogController"
                 );
-                return NotFound(new { poruka = "Log nije pronađen" });
+                return NotFound(new { message = "Log entry not found" });
             }
 
             var logDto = new LogDto
             {
                 Id = log.Id,
-                Vrijeme = log.Vrijeme,
-                Tip = log.Tip,
-                Poruka = log.Poruka,
-                Detalji = log.Detalji,
-                Izvor = log.Izvor,
-                RecepcionerId = log.RecepcionerId,
-                GostId = log.GostId,
-                KorisnickoIme = log.KorisnickoIme,
-                HttpMetoda = log.HttpMetoda,
-                Putanja = log.Putanja,
-                StatusKod = log.StatusKod,
-                IPAdresa = log.IPAdresa,
+                Time = log.Time,
+                Type = log.Type,
+                Message = log.Message,
+                Details = log.Details,
+                Source = log.Source,
+                ReceptionistId = log.ReceptionistId,
+                GuestId = log.GuestId,
+                Username = log.Username,
+                HttpMethod = log.HttpMethod,
+                Path = log.Path,
+                StatusCode = log.StatusCode,
+                IpAddress = log.IpAddress,
                 UserAgent = log.UserAgent,
-                Zaglavlja = log.Zaglavlja,
-                TijeloZahtjeva = log.TijeloZahtjeva,
-                TrajanjeMs = log.TrajanjeMs,
-                TipIzuzetka = log.TipIzuzetka,
+                Headers = log.Headers,
+                RequestBody = log.RequestBody,
+                DurationMs = log.DurationMs,
+                ExceptionType = log.ExceptionType,
                 StackTrace = log.StackTrace,
                 TraceId = log.TraceId,
                 SessionId = log.SessionId,
-                DodatniPodaci = log.DodatniPodaci
+                ExtraData = log.ExtraData
             };
 
             return Ok(logDto);
         }
         catch (Exception ex)
         {
-            await _logService.LogGreskuAsync(
-                $"Greška pri dohvatanju loga ID: {id}",
+            await _logService.LogErrorAsync(
+                $"Error loading log ID: {id}",
                 ex,
                 "LogController"
             );
-            return StatusCode(500, new { poruka = "Došlo je do greške" });
+            return StatusCode(500, new { message = "Something went wrong" });
         }
     }
 
-    // LOGOVI ZA ODREDENOG RECEPCIONERA
-    [HttpGet("recepcioner/{recepcionerId}")]
-    public async Task<ActionResult<object>> LogoviPoRecepcioneru(
-        int recepcionerId,
-        [FromQuery] int stranica = 1,
-        [FromQuery] int poStranici = 20)
+    // LOGS FOR ONE RECEPTIONIST
+    [HttpGet("receptionist/{receptionistId}")]
+    public async Task<ActionResult<object>> LogsByReceptionist(
+        int receptionistId,
+        [FromQuery] int page = 1,
+        [FromQuery] int perPage = 20)
     {
         try
         {
-            var query = _baza.Logovi
-                .Where(l => l.RecepcionerId == recepcionerId);
+            var query = _db.Logs
+                .Where(l => l.ReceptionistId == receptionistId);
 
-            var ukupno = await query.CountAsync();
+            var total = await query.CountAsync();
 
-            var logovi = await query
-                .OrderByDescending(l => l.Vrijeme)
-                .Skip((stranica - 1) * poStranici)
-                .Take(poStranici)
+            var logs = await query
+                .OrderByDescending(l => l.Time)
+                .Skip((page - 1) * perPage)
+                .Take(perPage)
                 .Select(l => new LogDto
                 {
                     Id = l.Id,
-                    Vrijeme = l.Vrijeme,
-                    Tip = l.Tip,
-                    Poruka = l.Poruka,
-                    Putanja = l.Putanja,
-                    StatusKod = l.StatusKod,
-                    IPAdresa = l.IPAdresa
+                    Time = l.Time,
+                    Type = l.Type,
+                    Message = l.Message,
+                    Path = l.Path,
+                    StatusCode = l.StatusCode,
+                    IpAddress = l.IpAddress
                 })
                 .ToListAsync();
 
             return Ok(new
             {
-                podaci = logovi,
-                ukupno,
-                recepcionerId
+                data = logs,
+                total,
+                receptionistId
             });
         }
         catch (Exception ex)
         {
-            await _logService.LogGreskuAsync(
-                $"Greška pri dohvatanju logova za recepcionera ID: {recepcionerId}",
+            await _logService.LogErrorAsync(
+                $"Error loading logs for receptionist ID: {receptionistId}",
                 ex,
                 "LogController"
             );
-            return StatusCode(500, new { poruka = "Došlo je do greške" });
+            return StatusCode(500, new { message = "Something went wrong" });
         }
     }
 

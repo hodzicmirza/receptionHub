@@ -8,86 +8,86 @@ using Microsoft.EntityFrameworkCore;
 
 namespace receptionHubBackend.Controllers;
 
-// Simulacija Booking.com webhooka - SAMO ADMIN (ranije je endpoint bio javno dostupan bez prijave)
+// Booking.com webhook simulation - ADMIN ONLY (the endpoint used to be public without sign-in)
 [ApiController]
 [Route("api/[controller]")]
 [Authorize(Roles = "Admin")]
 public class BookingWebhookController : ControllerBase
 {
-    private readonly ReceptionHubDbContext _baza;
+    private readonly ReceptionHubDbContext _db;
     private readonly ILogService _logService;
 
-    public BookingWebhookController(ReceptionHubDbContext baza, ILogService logService)
+    public BookingWebhookController(ReceptionHubDbContext db, ILogService logService)
     {
-        _baza = baza;
+        _db = db;
         _logService = logService;
     }
 
-    [HttpPost("simuliraj-rezervaciju")]
-    public async Task<IActionResult> SimulirajBookingRezervaciju()
+    [HttpPost("simulate-reservation")]
+    public async Task<IActionResult> SimulateBookingReservation()
     {
         try
         {
-            var dolazak = HotelVrijeme.CheckInUtc(HotelVrijeme.Danas.AddDays(1));
-            var odlazak = HotelVrijeme.CheckOutUtc(HotelVrijeme.Danas.AddDays(3));
-            var slobodnaSoba = await _baza.Sobe.FirstOrDefaultAsync(s =>
-                s.Status != StatusSobe.Kvar
-                && !_baza.Rezervacije.Any(r =>
-                    r.SobaId == s.IdSobe
-                    && r.Status != StatusRezervacije.Otkazana
-                    && r.Status != StatusRezervacije.NijeSePojavio
-                    && r.Status != StatusRezervacije.Odjavljena
-                    && r.DatumDolaska < odlazak
-                    && r.DatumOdlaska > dolazak));
-            if (slobodnaSoba == null) return BadRequest(new { poruka = "Nema slobodnih soba za simulaciju." });
-            var recepcionerId = int.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!.Value);
+            var arrival = HotelTime.CheckInUtc(HotelTime.Today.AddDays(1));
+            var departure = HotelTime.CheckOutUtc(HotelTime.Today.AddDays(3));
+            var freeRoom = await _db.Rooms.FirstOrDefaultAsync(s =>
+                s.Status != RoomStatus.OutOfOrder
+                && !_db.Reservations.Any(r =>
+                    r.RoomId == s.RoomId
+                    && r.Status != ReservationStatus.Cancelled
+                    && r.Status != ReservationStatus.NoShow
+                    && r.Status != ReservationStatus.CheckedOut
+                    && r.ArrivalDate < departure
+                    && r.DepartureDate > arrival));
+            if (freeRoom == null) return BadRequest(new { message = "There are no available rooms for the simulation." });
+            var receptionistId = int.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!.Value);
 
-            var gost = new Gost
+            var guest = new Guest
             {
-                Ime = "Booking",
-                Prezime = "Gost " + new Random().Next(100, 999),
-                TipGosta = TipGosta.FizickoLice,
+                FirstName = "Booking",
+                LastName = "Guest " + new Random().Next(100, 999),
+                GuestType = GuestType.Individual,
                 Email = "guest@booking.com",
-                TipDokumenta = "Booking",
-                SlikaDokumenta = "",
-                VrijemeKreiranja = DateTime.UtcNow,
-                RecepcionerId = recepcionerId
+                DocumentType = "Booking",
+                DocumentImage = "",
+                CreatedAt = DateTime.UtcNow,
+                ReceptionistId = receptionistId
             };
-            _baza.Gosti.Add(gost);
-            await _baza.SaveChangesAsync();
+            _db.Guests.Add(guest);
+            await _db.SaveChangesAsync();
 
-            var rez = new Rezervacija
+            var res = new Reservation
             {
-                SobaId = slobodnaSoba.IdSobe,
-                DatumDolaska = dolazak,
-                DatumOdlaska = odlazak,
-                BrojOdraslih = Math.Min(2, slobodnaSoba.MaksimalnoGostiju),
-                CijenaPoNoci = slobodnaSoba.CijenaPoNociBAM,
-                UkupnaCijena = slobodnaSoba.CijenaPoNociBAM * 2,
-                Status = StatusRezervacije.Potvrdjena,
-                NacinRezervacije = NacinRezervacije.BookingCom,
-                VrijemeKreiranja = DateTime.UtcNow,
-                BrojRezervacije = "BKG-" + DateTime.Now.ToString("yyyyMMdd") + "-" + Random.Shared.Next(1000, 9999),
-                RecepcionerId = recepcionerId
+                RoomId = freeRoom.RoomId,
+                ArrivalDate = arrival,
+                DepartureDate = departure,
+                Adults = Math.Min(2, freeRoom.MaxGuests),
+                PricePerNight = freeRoom.PricePerNightBam,
+                TotalPrice = freeRoom.PricePerNightBam * 2,
+                Status = ReservationStatus.Confirmed,
+                BookingChannel = BookingChannel.BookingCom,
+                CreatedAt = DateTime.UtcNow,
+                ReservationNumber = "BKG-" + DateTime.Now.ToString("yyyyMMdd") + "-" + Random.Shared.Next(1000, 9999),
+                ReceptionistId = receptionistId
             };
-            rez.EksterniBrojRezervacije = rez.BrojRezervacije;
+            res.ExternalReservationNumber = res.ReservationNumber;
 
-            rez.GostiURezervaciji = new List<RezervacijaGost>
+            res.ReservationGuests = new List<ReservationGuest>
             {
-                new RezervacijaGost { GostId = gost.IdGosta, JeGlavniGost = true }
+                new ReservationGuest { GuestId = guest.GuestId, IsMainGuest = true }
             };
 
-            _baza.Rezervacije.Add(rez);
+            _db.Reservations.Add(res);
 
-            await _baza.SaveChangesAsync();
-            await _logService.LogInfoAsync($"Simulirana Booking.com rezervacija {rez.BrojRezervacije}", "BookingWebhookController");
+            await _db.SaveChangesAsync();
+            await _logService.LogInfoAsync($"Simulated Booking.com reservation {res.ReservationNumber}", "BookingWebhookController");
 
-            return Ok(new { poruka = "Uspješno simulirana Booking rezervacija", rezervacija = rez.BrojRezervacije });
+            return Ok(new { message = "Booking reservation simulated", reservation = res.ReservationNumber });
         }
         catch (Exception ex)
         {
-            await _logService.LogGreskuAsync("Greška pri simulaciji booking rezervacije", ex, "BookingWebhookController");
-            return StatusCode(500, new { poruka = "Došlo je do greške" });
+            await _logService.LogErrorAsync("Error simulating a Booking reservation", ex, "BookingWebhookController");
+            return StatusCode(500, new { message = "Something went wrong" });
         }
     }
 }

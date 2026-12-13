@@ -4,7 +4,7 @@ namespace receptionHubBackend.Services
 {
     public interface IAuthenticationService
     {
-        Task<TokenDto?> AutentifikujAsync(LoginDto loginDto);
-        Task<bool> ValidirajTokenAsync(string token);
+        Task<TokenDto?> AuthenticateAsync(LoginDto loginDto);
+        Task<bool> ValidateTokenAsync(string token);
     }
 }

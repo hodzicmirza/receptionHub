@@ -17,32 +17,32 @@ namespace receptionHubBackend.Services
         public const string Issuer = "receptionHub";
         public const string Audience = "receptionHub-frontend";
         public const string StampClaim = "stamp";
-        public static readonly TimeSpan TrajanjeTokena = TimeSpan.FromHours(8);
+        public static readonly TimeSpan TokenLifetime = TimeSpan.FromHours(8);
 
-        public static string CacheKey(int userId) => $"auth:korisnik:{userId}";
+        public static string CacheKey(int userId) => $"auth:user:{userId}";
 
         /// <summary>
-        /// Kratki "security stamp" izveden iz hasha lozinke - promjena lozinke poništava sve postojeće tokene.
+        /// Short "security stamp" derived from the password hash - a password change invalidates all existing tokens.
         /// </summary>
-        public static string Stamp(string lozinkaHash) =>
-            Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(lozinkaHash)))[..16];
+        public static string Stamp(string passwordHash) =>
+            Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(passwordHash)))[..16];
 
-        private readonly ReceptionHubDbContext _baza;
+        private readonly ReceptionHubDbContext _db;
         private readonly IConfiguration _configuration;
-        private readonly IPasswordHasher<Recepcioner> _passwordHasher;
+        private readonly IPasswordHasher<Receptionist> _passwordHasher;
         private readonly IMemoryCache _cache;
 
-        // Lažni hash - koristi se kada korisnik ne postoji, da vrijeme odgovora ne otkriva postojanje korisnika
+        // Dummy hash - used when the user does not exist, so the response time does not reveal whether the user exists
         private static string? _dummyHash;
 
         public AuthenticationService(
-            ReceptionHubDbContext baza,
+            ReceptionHubDbContext db,
             IConfiguration configuration,
-            IPasswordHasher<Recepcioner> passwordHasher,
+            IPasswordHasher<Receptionist> passwordHasher,
             IMemoryCache cache
         )
         {
-            _baza = baza;
+            _db = db;
             _configuration = configuration;
             _passwordHasher = passwordHasher;
             _cache = cache;
@@ -50,27 +50,27 @@ namespace receptionHubBackend.Services
 
         private byte[] JwtKey =>
             Encoding.UTF8.GetBytes(
-                _configuration["Jwt:Key"] ?? throw new InvalidOperationException("JWT Key nije konfigurisan")
+                _configuration["Jwt:Key"] ?? throw new InvalidOperationException("Jwt:Key is not configured")
             );
 
-        public async Task<TokenDto?> AutentifikujAsync(LoginDto loginDto)
+        public async Task<TokenDto?> AuthenticateAsync(LoginDto loginDto)
         {
-            var korisnickoIme = loginDto.KorisnickoIme.Trim();
-            var recepcioner = await _baza.Recepcioneri.FirstOrDefaultAsync(r =>
-                r.KorisnickoIme == korisnickoIme && r.Aktivan
+            var username = loginDto.Username.Trim();
+            var receptionist = await _db.Receptionists.FirstOrDefaultAsync(r =>
+                r.Username == username && r.IsActive
             );
 
-            if (recepcioner == null)
+            if (receptionist == null)
             {
-                _dummyHash ??= _passwordHasher.HashPassword(new Recepcioner(), Guid.NewGuid().ToString());
-                _passwordHasher.VerifyHashedPassword(new Recepcioner(), _dummyHash, loginDto.Lozinka);
+                _dummyHash ??= _passwordHasher.HashPassword(new Receptionist(), Guid.NewGuid().ToString());
+                _passwordHasher.VerifyHashedPassword(new Receptionist(), _dummyHash, loginDto.Password);
                 return null;
             }
 
             var result = _passwordHasher.VerifyHashedPassword(
-                recepcioner,
-                recepcioner.LozinkaHash,
-                loginDto.Lozinka
+                receptionist,
+                receptionist.PasswordHash,
+                loginDto.Password
             );
 
             if (result == PasswordVerificationResult.Failed)
@@ -78,33 +78,33 @@ namespace receptionHubBackend.Services
                 return null;
             }
 
-            // Ako je hash star (slabiji algoritam/manje iteracija) - automatski ga nadogradi
+            // If the hash is old (weaker algorithm/fewer iterations) - upgrade it automatically
             if (result == PasswordVerificationResult.SuccessRehashNeeded)
             {
-                recepcioner.LozinkaHash = _passwordHasher.HashPassword(recepcioner, loginDto.Lozinka);
-                _cache.Remove(CacheKey(recepcioner.IdRecepcionera));
+                receptionist.PasswordHash = _passwordHasher.HashPassword(receptionist, loginDto.Password);
+                _cache.Remove(CacheKey(receptionist.ReceptionistId));
             }
 
-            recepcioner.PosljednjiLogin = DateTime.UtcNow;
-            await _baza.SaveChangesAsync();
+            receptionist.LastLogin = DateTime.UtcNow;
+            await _db.SaveChangesAsync();
 
-            var istice = DateTime.UtcNow.Add(TrajanjeTokena);
-            var token = GenerisiToken(recepcioner, istice);
+            var expiresAt = DateTime.UtcNow.Add(TokenLifetime);
+            var token = GenerateToken(receptionist, expiresAt);
 
             return new TokenDto
             {
                 Token = token,
-                Istice = istice,
-                Tip = "Bearer",
-                IdRecepcionera = recepcioner.IdRecepcionera,
-                Ime = recepcioner.Ime,
-                Prezime = recepcioner.Prezime,
-                KorisnickoIme = recepcioner.KorisnickoIme,
-                Pozicija = recepcioner.Pozicija.ToString(),
+                ExpiresAt = expiresAt,
+                Type = "Bearer",
+                ReceptionistId = receptionist.ReceptionistId,
+                FirstName = receptionist.FirstName,
+                LastName = receptionist.LastName,
+                Username = receptionist.Username,
+                Role = receptionist.Role.ToString(),
             };
         }
 
-        public Task<bool> ValidirajTokenAsync(string token)
+        public Task<bool> ValidateTokenAsync(string token)
         {
             try
             {
@@ -128,7 +128,7 @@ namespace receptionHubBackend.Services
             }
         }
 
-        private string GenerisiToken(Recepcioner recepcioner, DateTime istice)
+        private string GenerateToken(Receptionist receptionist, DateTime expiresAt)
         {
             var tokenHandler = new JwtSecurityTokenHandler();
 
@@ -137,18 +137,18 @@ namespace receptionHubBackend.Services
                 Subject = new ClaimsIdentity(
                     new[]
                     {
-                        new Claim(ClaimTypes.NameIdentifier, recepcioner.IdRecepcionera.ToString()),
-                        new Claim(ClaimTypes.Name, recepcioner.KorisnickoIme),
-                        new Claim(ClaimTypes.GivenName, recepcioner.Ime),
-                        new Claim(ClaimTypes.Surname, recepcioner.Prezime),
-                        new Claim(ClaimTypes.Role, recepcioner.Pozicija.ToString()),
-                        new Claim(StampClaim, Stamp(recepcioner.LozinkaHash)),
+                        new Claim(ClaimTypes.NameIdentifier, receptionist.ReceptionistId.ToString()),
+                        new Claim(ClaimTypes.Name, receptionist.Username),
+                        new Claim(ClaimTypes.GivenName, receptionist.FirstName),
+                        new Claim(ClaimTypes.Surname, receptionist.LastName),
+                        new Claim(ClaimTypes.Role, receptionist.Role.ToString()),
+                        new Claim(StampClaim, Stamp(receptionist.PasswordHash)),
                         new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
                     }
                 ),
                 Issuer = Issuer,
                 Audience = Audience,
-                Expires = istice,
+                Expires = expiresAt,
                 SigningCredentials = new SigningCredentials(
                     new SymmetricSecurityKey(JwtKey),
                     SecurityAlgorithms.HmacSha256Signature

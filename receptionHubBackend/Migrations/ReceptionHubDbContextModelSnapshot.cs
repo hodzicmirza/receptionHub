@@ -22,269 +22,269 @@ namespace receptionHubBackend.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("receptionHubBackend.Models.ArhiviranaRezervacija", b =>
+            modelBuilder.Entity("receptionHubBackend.Models.ArchivedGuest", b =>
                 {
-                    b.Property<int>("IdArhive")
+                    b.Property<int>("ArchiveId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("IdArhive"));
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("ArchiveId"));
 
-                    b.Property<int>("ArhiviraoRecepcionerId")
+                    b.Property<int>("ArchiveReason")
                         .HasColumnType("integer");
 
-                    b.Property<int>("BrojDjece")
+                    b.Property<DateTime>("ArchivedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("ArchivedByReceptionistId")
                         .HasColumnType("integer");
 
-                    b.Property<int>("BrojNocenja")
+                    b.Property<int?>("ArchivedReservationId")
                         .HasColumnType("integer");
 
-                    b.Property<int>("BrojOdraslih")
-                        .HasColumnType("integer");
+                    b.Property<string>("CompanyName")
+                        .HasColumnType("text");
 
-                    b.Property<string>("BrojRezervacije")
+                    b.Property<string>("ContactPerson")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Country")
+                        .HasColumnType("text");
+
+                    b.Property<string>("DocumentImage")
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<string>("BrojSobe")
+                    b.Property<string>("DocumentType")
                         .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<decimal>("CijenaPoNoci")
-                        .HasColumnType("numeric");
-
-                    b.Property<DateTime>("DatumArhiviranja")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<DateTime>("DatumDolaska")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<DateTime>("DatumOdlaska")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("EksterniBrojRezervacije")
-                        .HasColumnType("text");
-
-                    b.Property<int>("NacinRezervacije")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("Napomena")
-                        .HasColumnType("text");
-
-                    b.Property<int>("OriginalnaRezervacijaId")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("OriginalniGostId")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("OriginalniRazlogOtkazivanja")
-                        .HasColumnType("text");
-
-                    b.Property<int>("OriginalniRecepcionerId")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTime>("OriginalnoVrijemeKreiranja")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<DateTime?>("OriginalnoVrijemeOtkazivanja")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<decimal?>("Popust")
-                        .HasColumnType("numeric");
-
-                    b.Property<int>("RazlogArhiviranja")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("SobaId")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("Status")
-                        .HasColumnType("integer");
-
-                    b.Property<decimal>("UkupnaCijena")
-                        .HasColumnType("numeric");
-
-                    b.Property<int>("UkupnoGostiju")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("Zahtjevi")
-                        .HasColumnType("text");
-
-                    b.HasKey("IdArhive");
-
-                    b.HasIndex("DatumArhiviranja")
-                        .HasDatabaseName("IX_ArhiviranaRezervacija_DatumArhiviranja");
-
-                    b.HasIndex("OriginalnaRezervacijaId")
-                        .HasDatabaseName("IX_ArhiviranaRezervacija_OriginalniId");
-
-                    b.HasIndex("OriginalniGostId")
-                        .HasDatabaseName("IX_ArhiviranaRezervacija_OriginalniGostId");
-
-                    b.ToTable("ArhiviraneRezervacije");
-                });
-
-            modelBuilder.Entity("receptionHubBackend.Models.ArhiviraniGost", b =>
-                {
-                    b.Property<int>("IdArhive")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("IdArhive"));
-
-                    b.Property<int?>("ArhiviranaRezervacijaId")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("ArhiviraoRecepcionerId")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("BrojTelefona")
-                        .HasColumnType("text");
-
-                    b.Property<DateTime>("DatumArhiviranja")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("Dodatno")
-                        .HasColumnType("text");
-
-                    b.Property<string>("Drzava")
                         .HasColumnType("text");
 
                     b.Property<string>("Email")
                         .HasColumnType("text");
 
-                    b.Property<string>("Ime")
+                    b.Property<string>("ExtraInfo")
                         .HasColumnType("text");
 
-                    b.Property<string>("KontaktOsoba")
+                    b.Property<string>("FirstName")
                         .HasColumnType("text");
 
-                    b.Property<string>("Napomena")
+                    b.Property<int>("GuestType")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsVip")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("LastName")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Note")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
-                    b.Property<string>("NazivFirme")
-                        .HasColumnType("text");
-
-                    b.Property<int>("OriginalniGostId")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("OriginalniRecepcionerId")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTime?>("OriginalnoVrijemeAzuriranja")
+                    b.Property<DateTime>("OriginalCreatedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<DateTime>("OriginalnoVrijemeKreiranja")
+                    b.Property<int>("OriginalGuestId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("OriginalReceptionistId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("OriginalUpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("Prezime")
+                    b.Property<string>("PhoneNumber")
                         .HasColumnType("text");
 
-                    b.Property<int>("RazlogArhiviranja")
-                        .HasColumnType("integer");
+                    b.HasKey("ArchiveId");
 
-                    b.Property<string>("SlikaDokumenta")
-                        .IsRequired()
-                        .HasColumnType("text");
+                    b.HasIndex("ArchivedAt")
+                        .HasDatabaseName("IX_ArchivedGuest_ArchivedAt");
 
-                    b.Property<string>("TipDokumenta")
-                        .IsRequired()
-                        .HasColumnType("text");
+                    b.HasIndex("ArchivedReservationId");
 
-                    b.Property<int>("TipGosta")
-                        .HasColumnType("integer");
+                    b.HasIndex("OriginalGuestId")
+                        .HasDatabaseName("IX_ArchivedGuest_OriginalId");
 
-                    b.Property<bool>("VIPGost")
-                        .HasColumnType("boolean");
-
-                    b.HasKey("IdArhive");
-
-                    b.HasIndex("ArhiviranaRezervacijaId");
-
-                    b.HasIndex("DatumArhiviranja")
-                        .HasDatabaseName("IX_ArhiviraniGost_DatumArhiviranja");
-
-                    b.HasIndex("OriginalniGostId")
-                        .HasDatabaseName("IX_ArhiviraniGost_OriginalniId");
-
-                    b.ToTable("ArhiviraniGosti");
+                    b.ToTable("ArchivedGuests");
                 });
 
-            modelBuilder.Entity("receptionHubBackend.Models.Gost", b =>
+            modelBuilder.Entity("receptionHubBackend.Models.ArchivedReservation", b =>
                 {
-                    b.Property<int>("IdGosta")
+                    b.Property<int>("ArchiveId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("IdGosta"));
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("ArchiveId"));
 
-                    b.Property<string>("BrojTelefona")
+                    b.Property<int>("Adults")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ArchiveReason")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("ArchivedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("ArchivedByReceptionistId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("ArrivalDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("BookingChannel")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Children")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("DepartureDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal?>("Discount")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("ExternalReservationNumber")
                         .HasColumnType("text");
 
-                    b.Property<string>("Dodatno")
+                    b.Property<int>("Nights")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Note")
                         .HasColumnType("text");
 
-                    b.Property<string>("Drzava")
+                    b.Property<string>("OriginalCancellationReason")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("OriginalCancelledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("OriginalCreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("OriginalGuestId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("OriginalReceptionistId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("OriginalReservationId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("PricePerNight")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("ReservationNumber")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("RoomId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("RoomNumber")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("SpecialRequests")
+                        .HasColumnType("text");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TotalGuests")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("TotalPrice")
+                        .HasColumnType("numeric");
+
+                    b.HasKey("ArchiveId");
+
+                    b.HasIndex("ArchivedAt")
+                        .HasDatabaseName("IX_ArchivedReservation_ArchivedAt");
+
+                    b.HasIndex("OriginalGuestId")
+                        .HasDatabaseName("IX_ArchivedReservation_OriginalGuestId");
+
+                    b.HasIndex("OriginalReservationId")
+                        .HasDatabaseName("IX_ArchivedReservation_OriginalId");
+
+                    b.ToTable("ArchivedReservations");
+                });
+
+            modelBuilder.Entity("receptionHubBackend.Models.Guest", b =>
+                {
+                    b.Property<int>("GuestId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("GuestId"));
+
+                    b.Property<string>("CompanyName")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ContactPerson")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Country")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<string>("DocumentImage")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("DocumentType")
+                        .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<string>("Email")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
-                    b.Property<string>("Ime")
+                    b.Property<string>("ExtraInfo")
+                        .HasColumnType("text");
+
+                    b.Property<string>("FirstName")
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
-                    b.Property<string>("KontaktOsoba")
-                        .HasColumnType("text");
-
-                    b.Property<string>("NazivFirme")
-                        .HasColumnType("text");
-
-                    b.Property<string>("Prezime")
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)");
-
-                    b.Property<int>("RecepcionerId")
+                    b.Property<int>("GuestType")
                         .HasColumnType("integer");
 
-                    b.Property<string>("SlikaDokumenta")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("TipDokumenta")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<int>("TipGosta")
-                        .HasColumnType("integer");
-
-                    b.Property<bool>("VIPGost")
+                    b.Property<bool>("IsVip")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
                         .HasDefaultValue(false);
 
-                    b.Property<DateTime?>("VrijemeAzuriranja")
+                    b.Property<string>("LastName")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("PhoneNumber")
+                        .HasColumnType("text");
+
+                    b.Property<int>("ReceptionistId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<DateTime>("VrijemeKreiranja")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("timestamp with time zone")
-                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+                    b.HasKey("GuestId");
 
-                    b.HasKey("IdGosta");
-
-                    b.HasIndex("BrojTelefona")
-                        .HasDatabaseName("IX_Gost_BrojTelefona");
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("IX_Guest_CreatedAt");
 
                     b.HasIndex("Email")
-                        .HasDatabaseName("IX_Gost_Email");
+                        .HasDatabaseName("IX_Guest_Email");
 
-                    b.HasIndex("VrijemeKreiranja")
-                        .HasDatabaseName("IX_Gost_VrijemeKreiranja");
+                    b.HasIndex("PhoneNumber")
+                        .HasDatabaseName("IX_Guest_PhoneNumber");
 
-                    b.ToTable("Gosti");
+                    b.ToTable("Guests");
                 });
 
             modelBuilder.Entity("receptionHubBackend.Models.Log", b =>
@@ -295,90 +295,90 @@ namespace receptionHubBackend.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("Detalji")
+                    b.Property<string>("Details")
                         .HasMaxLength(4000)
                         .HasColumnType("character varying(4000)");
 
-                    b.Property<string>("DodatniPodaci")
+                    b.Property<long?>("DurationMs")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ExceptionType")
                         .HasColumnType("text");
 
-                    b.Property<int?>("GostId")
+                    b.Property<string>("ExtraData")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("GuestId")
                         .HasColumnType("integer");
 
-                    b.Property<string>("HttpMetoda")
+                    b.Property<string>("Headers")
+                        .HasColumnType("text");
+
+                    b.Property<string>("HttpMethod")
                         .HasMaxLength(10)
                         .HasColumnType("character varying(10)");
 
-                    b.Property<string>("IPAdresa")
+                    b.Property<string>("IpAddress")
                         .HasMaxLength(45)
                         .HasColumnType("character varying(45)");
 
-                    b.Property<string>("Izvor")
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.Property<string>("KorisnickoIme")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
-                    b.Property<string>("Poruka")
+                    b.Property<string>("Message")
                         .IsRequired()
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
 
-                    b.Property<string>("Putanja")
+                    b.Property<string>("Path")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
-                    b.Property<int?>("RecepcionerId")
+                    b.Property<int?>("ReceptionistId")
                         .HasColumnType("integer");
+
+                    b.Property<string>("RequestBody")
+                        .HasColumnType("text");
 
                     b.Property<string>("SessionId")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<string>("Source")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<string>("StackTrace")
                         .HasColumnType("text");
 
-                    b.Property<int?>("StatusKod")
+                    b.Property<int?>("StatusCode")
                         .HasColumnType("integer");
 
-                    b.Property<string>("TijeloZahtjeva")
-                        .HasColumnType("text");
-
-                    b.Property<int>("Tip")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("TipIzuzetka")
-                        .HasColumnType("text");
+                    b.Property<DateTime>("Time")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("TraceId")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
-                    b.Property<long?>("TrajanjeMs")
-                        .HasColumnType("bigint");
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
 
                     b.Property<string>("UserAgent")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
-                    b.Property<DateTime>("Vrijeme")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("Zaglavlja")
-                        .HasColumnType("text");
+                    b.Property<string>("Username")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Tip");
+                    b.HasIndex("Time");
 
-                    b.HasIndex("Vrijeme");
+                    b.HasIndex("Type");
 
-                    b.ToTable("Logovi");
+                    b.ToTable("Logs");
                 });
 
-            modelBuilder.Entity("receptionHubBackend.Models.Notifikacija", b =>
+            modelBuilder.Entity("receptionHubBackend.Models.Notification", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -386,54 +386,46 @@ namespace receptionHubBackend.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<DateTime>("DatumKreiranja")
+                    b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("Naslov")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("Poruka")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<int?>("PovezaniId")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("PovezaniTip")
-                        .HasColumnType("text");
-
-                    b.Property<bool>("Procitana")
+                    b.Property<bool>("IsRead")
                         .HasColumnType("boolean");
 
-                    b.Property<string>("Tip")
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int?>("RelatedId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("RelatedType")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Type")
                         .HasColumnType("text");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Procitana", "DatumKreiranja")
-                        .HasDatabaseName("IX_Notifikacija_Procitana_Datum");
+                    b.HasIndex("IsRead", "CreatedAt")
+                        .HasDatabaseName("IX_Notification_IsRead_CreatedAt");
 
-                    b.ToTable("Notifikacije");
+                    b.ToTable("Notifications");
                 });
 
-            modelBuilder.Entity("receptionHubBackend.Models.Recepcioner", b =>
+            modelBuilder.Entity("receptionHubBackend.Models.Receptionist", b =>
                 {
-                    b.Property<int>("IdRecepcionera")
+                    b.Property<int>("ReceptionistId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("IdRecepcionera"));
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("ReceptionistId"));
 
-                    b.Property<bool>("Aktivan")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(true);
-
-                    b.Property<string>("BrojTelefona")
-                        .HasColumnType("text");
-
-                    b.Property<DateTime>("DatumKreiranjaRacuna")
+                    b.Property<DateTime>("AccountCreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
                         .HasDefaultValueSql("CURRENT_TIMESTAMP");
@@ -442,169 +434,177 @@ namespace receptionHubBackend.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
-                    b.Property<string>("Ime")
+                    b.Property<string>("FirstName")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
-                    b.Property<string>("KorisnickoIme")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)");
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
 
-                    b.Property<string>("LozinkaHash")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("Napomena")
-                        .HasColumnType("text");
-
-                    b.Property<DateTime?>("PosljednjiLogin")
+                    b.Property<DateTime?>("LastLogin")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<int>("Pozicija")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("Prezime")
+                    b.Property<string>("LastName")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
-                    b.Property<string>("SlikaProfila")
+                    b.Property<string>("Note")
                         .HasColumnType("text");
 
-                    b.HasKey("IdRecepcionera");
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("PhoneNumber")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ProfileImage")
+                        .HasColumnType("text");
+
+                    b.Property<int>("Role")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.HasKey("ReceptionistId");
 
                     b.HasIndex("Email")
                         .IsUnique()
-                        .HasDatabaseName("IX_Recepcioner_Email");
+                        .HasDatabaseName("IX_Receptionist_Email");
 
-                    b.HasIndex("KorisnickoIme")
+                    b.HasIndex("Username")
                         .IsUnique()
-                        .HasDatabaseName("IX_Recepcioner_KorisnickoIme");
+                        .HasDatabaseName("IX_Receptionist_Username");
 
-                    b.ToTable("Recepcioneri");
+                    b.ToTable("Receptionists");
                 });
 
-            modelBuilder.Entity("receptionHubBackend.Models.Rezervacija", b =>
+            modelBuilder.Entity("receptionHubBackend.Models.Reservation", b =>
                 {
-                    b.Property<int>("IdRezervacije")
+                    b.Property<int>("ReservationId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("IdRezervacije"));
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("ReservationId"));
 
-                    b.Property<decimal?>("BookingProvizija")
-                        .HasColumnType("numeric");
-
-                    b.Property<string>("BookingStatusNaplate")
-                        .HasColumnType("text");
-
-                    b.Property<int>("BrojDjece")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasDefaultValue(0);
-
-                    b.Property<int>("BrojOdraslih")
+                    b.Property<int>("Adults")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
                         .HasDefaultValue(1);
 
-                    b.Property<string>("BrojRezervacije")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)");
-
-                    b.Property<decimal>("CijenaPoNoci")
-                        .HasColumnType("numeric");
-
-                    b.Property<DateTime>("DatumDolaska")
+                    b.Property<DateTime>("ArrivalDate")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<DateTime>("DatumOdlaska")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("EksterniBrojRezervacije")
-                        .HasColumnType("text");
-
-                    b.Property<bool>("JeGeniusClan")
-                        .HasColumnType("boolean");
-
-                    b.Property<string>("JezikGosta")
-                        .HasColumnType("text");
-
-                    b.Property<int>("NacinRezervacije")
+                    b.Property<int>("BookingChannel")
                         .HasColumnType("integer");
 
-                    b.Property<string>("Napomena")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
-
-                    b.Property<decimal?>("Popust")
+                    b.Property<decimal?>("BookingCommission")
                         .HasColumnType("numeric");
 
-                    b.Property<string>("RazlogOtkazivanja")
+                    b.Property<string>("BookingPaymentStatus")
                         .HasColumnType("text");
 
-                    b.Property<int>("RecepcionerId")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("SlikaDokumenta")
+                    b.Property<string>("CancellationReason")
                         .HasColumnType("text");
 
-                    b.Property<int>("SobaId")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("Status")
-                        .HasColumnType("integer");
-
-                    b.Property<decimal>("UkupnaCijena")
-                        .HasColumnType("numeric");
-
-                    b.Property<DateTime?>("VrijemeAzuriranja")
+                    b.Property<DateTime?>("CancelledAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<DateTime>("VrijemeKreiranja")
+                    b.Property<int>("Children")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
+
+                    b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
                         .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
-                    b.Property<DateTime?>("VrijemeOtkazivanja")
+                    b.Property<DateTime>("DepartureDate")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("Zahtjevi")
+                    b.Property<decimal?>("Discount")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("DocumentImage")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ExternalReservationNumber")
+                        .HasColumnType("text");
+
+                    b.Property<string>("GuestLanguage")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsGeniusMember")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Note")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
-                    b.HasKey("IdRezervacije");
+                    b.Property<decimal>("PricePerNight")
+                        .HasColumnType("numeric");
 
-                    b.HasIndex("BrojRezervacije")
+                    b.Property<int>("ReceptionistId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ReservationNumber")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int>("RoomId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("SpecialRequests")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("TotalPrice")
+                        .HasColumnType("numeric");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("ReservationId");
+
+                    b.HasIndex("ExternalReservationNumber")
+                        .HasDatabaseName("IX_Reservation_ExternalNumber");
+
+                    b.HasIndex("ReceptionistId");
+
+                    b.HasIndex("ReservationNumber")
                         .IsUnique()
-                        .HasDatabaseName("IX_Rezervacija_BrojRezervacije");
+                        .HasDatabaseName("IX_Reservation_ReservationNumber");
 
-                    b.HasIndex("EksterniBrojRezervacije")
-                        .HasDatabaseName("IX_Rezervacija_EksterniBroj");
-
-                    b.HasIndex("RecepcionerId");
-
-                    b.HasIndex("SobaId")
-                        .HasDatabaseName("IX_Rezervacija_SobaId");
+                    b.HasIndex("RoomId")
+                        .HasDatabaseName("IX_Reservation_RoomId");
 
                     b.HasIndex("Status")
-                        .HasDatabaseName("IX_Rezervacija_Status");
+                        .HasDatabaseName("IX_Reservation_Status");
 
-                    b.HasIndex("DatumDolaska", "DatumOdlaska")
-                        .HasDatabaseName("IX_Rezervacija_Datumi");
+                    b.HasIndex("ArrivalDate", "DepartureDate")
+                        .HasDatabaseName("IX_Reservation_Dates");
 
-                    b.ToTable("Rezervacije", t =>
+                    b.ToTable("Reservations", t =>
                         {
-                            t.HasCheckConstraint("CK_Rezervacija_Datumi", "\"DatumOdlaska\" > \"DatumDolaska\"");
+                            t.HasCheckConstraint("CK_Reservation_Dates", "\"DepartureDate\" > \"ArrivalDate\"");
 
-                            t.HasCheckConstraint("CK_Rezervacija_Gosti", "\"BrojOdraslih\" + \"BrojDjece\" > 0");
+                            t.HasCheckConstraint("CK_Reservation_Guests", "\"Adults\" + \"Children\" > 0");
                         });
                 });
 
-            modelBuilder.Entity("receptionHubBackend.Models.RezervacijaGost", b =>
+            modelBuilder.Entity("receptionHubBackend.Models.ReservationGuest", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -612,213 +612,213 @@ namespace receptionHubBackend.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("GostId")
+                    b.Property<int>("GuestId")
                         .HasColumnType("integer");
 
-                    b.Property<bool>("JeGlavniGost")
+                    b.Property<bool>("IsMainGuest")
                         .HasColumnType("boolean");
 
-                    b.Property<string>("PosebneNapomene")
+                    b.Property<int>("ReservationId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("SpecialNotes")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
-                    b.Property<int>("RezervacijaId")
-                        .HasColumnType("integer");
-
                     b.HasKey("Id");
 
-                    b.HasIndex("GostId");
+                    b.HasIndex("GuestId");
 
-                    b.HasIndex("RezervacijaId", "GostId")
+                    b.HasIndex("ReservationId", "GuestId")
                         .IsUnique();
 
-                    b.ToTable("RezervacijaGosti");
+                    b.ToTable("ReservationGuests");
                 });
 
-            modelBuilder.Entity("receptionHubBackend.Models.Soba", b =>
+            modelBuilder.Entity("receptionHubBackend.Models.Room", b =>
                 {
-                    b.Property<int>("IdSobe")
+                    b.Property<int>("RoomId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("IdSobe"));
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("RoomId"));
 
-                    b.Property<int?>("AzuriraoRecepcionerId")
+                    b.Property<int>("BedCount")
                         .HasColumnType("integer");
 
-                    b.Property<int?>("BrojBracnihKreveta")
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("CreatedByReceptionistId")
                         .HasColumnType("integer");
 
-                    b.Property<int>("BrojKreveta")
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int?>("DoubleBedCount")
                         .HasColumnType("integer");
 
-                    b.Property<int?>("BrojOdvojenihKreveta")
+                    b.Property<bool>("HasAirConditioning")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("HasBathroom")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("HasCityView")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("HasDesk")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("HasExtraBed")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("HasHairDryer")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("HasIron")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("HasMiniBar")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("HasShower")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("HasTv")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("HasWiFi")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<string>("MainImage")
+                        .HasColumnType("text");
+
+                    b.Property<int>("MaxGuests")
                         .HasColumnType("integer");
 
-                    b.Property<string>("BrojSobe")
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime?>("PlannedRelease")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("PricePerNightBam")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("RoomNumber")
                         .IsRequired()
                         .HasMaxLength(10)
                         .HasColumnType("character varying(10)");
 
-                    b.Property<decimal>("CijenaPoNociBAM")
-                        .HasColumnType("numeric");
+                    b.Property<int>("RoomType")
+                        .HasColumnType("integer");
 
-                    b.Property<string>("GlavnaSlika")
-                        .HasColumnType("text");
-
-                    b.Property<bool>("ImaDodatniKrevet")
-                        .HasColumnType("boolean");
-
-                    b.Property<bool>("ImaFen")
-                        .HasColumnType("boolean");
-
-                    b.Property<bool>("ImaKlimu")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(true);
-
-                    b.Property<bool>("ImaKupatilo")
-                        .HasColumnType("boolean");
-
-                    b.Property<bool>("ImaMiniBar")
-                        .HasColumnType("boolean");
-
-                    b.Property<bool>("ImaPeglu")
-                        .HasColumnType("boolean");
-
-                    b.Property<bool>("ImaPogledNaGrad")
-                        .HasColumnType("boolean");
-
-                    b.Property<bool>("ImaRadniSto")
-                        .HasColumnType("boolean");
-
-                    b.Property<bool>("ImaTus")
-                        .HasColumnType("boolean");
-
-                    b.Property<bool>("ImaTv")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(true);
-
-                    b.Property<bool>("ImaWiFi")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(true);
-
-                    b.Property<string>("KratkiOpis")
+                    b.Property<string>("ShortDescription")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
-                    b.Property<int?>("KreiraoRecepcionerId")
+                    b.Property<int?>("SingleBedCount")
                         .HasColumnType("integer");
-
-                    b.Property<int>("MaksimalnoGostiju")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("Napomena")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
-
-                    b.Property<string>("Opis")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
-
-                    b.Property<DateTime?>("PlaniranoOslobadjanje")
-                        .HasColumnType("timestamp with time zone");
 
                     b.Property<int>("Status")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
                         .HasDefaultValue(1);
 
-                    b.Property<int>("TipSobe")
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("UpdatedByReceptionistId")
                         .HasColumnType("integer");
 
-                    b.Property<DateTime?>("VrijemeAzuriranja")
-                        .HasColumnType("timestamp with time zone");
+                    b.HasKey("RoomId");
 
-                    b.Property<DateTime>("VrijemeKreiranja")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.HasKey("IdSobe");
-
-                    b.HasIndex("BrojSobe")
+                    b.HasIndex("RoomNumber")
                         .IsUnique()
-                        .HasDatabaseName("IX_Soba_BrojSobe");
+                        .HasDatabaseName("IX_Room_RoomNumber");
 
                     b.HasIndex("Status")
-                        .HasDatabaseName("IX_Soba_Status");
+                        .HasDatabaseName("IX_Room_Status");
 
-                    b.ToTable("Sobe", t =>
+                    b.ToTable("Rooms", t =>
                         {
-                            t.HasCheckConstraint("CK_Soba_Cijena", "\"CijenaPoNociBAM\" >= 0");
+                            t.HasCheckConstraint("CK_Room_Price", "\"PricePerNightBam\" >= 0");
                         });
                 });
 
-            modelBuilder.Entity("receptionHubBackend.Models.ArhiviraniGost", b =>
+            modelBuilder.Entity("receptionHubBackend.Models.ArchivedGuest", b =>
                 {
-                    b.HasOne("receptionHubBackend.Models.ArhiviranaRezervacija", null)
+                    b.HasOne("receptionHubBackend.Models.ArchivedReservation", null)
                         .WithMany()
-                        .HasForeignKey("ArhiviranaRezervacijaId")
+                        .HasForeignKey("ArchivedReservationId")
                         .OnDelete(DeleteBehavior.SetNull);
                 });
 
-            modelBuilder.Entity("receptionHubBackend.Models.Rezervacija", b =>
+            modelBuilder.Entity("receptionHubBackend.Models.Reservation", b =>
                 {
-                    b.HasOne("receptionHubBackend.Models.Recepcioner", "Recepcioner")
-                        .WithMany("Rezervacije")
-                        .HasForeignKey("RecepcionerId")
+                    b.HasOne("receptionHubBackend.Models.Receptionist", "Receptionist")
+                        .WithMany("Reservations")
+                        .HasForeignKey("ReceptionistId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("receptionHubBackend.Models.Soba", "Soba")
-                        .WithMany("Rezervacije")
-                        .HasForeignKey("SobaId")
+                    b.HasOne("receptionHubBackend.Models.Room", "Room")
+                        .WithMany("Reservations")
+                        .HasForeignKey("RoomId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.Navigation("Recepcioner");
+                    b.Navigation("Receptionist");
 
-                    b.Navigation("Soba");
+                    b.Navigation("Room");
                 });
 
-            modelBuilder.Entity("receptionHubBackend.Models.RezervacijaGost", b =>
+            modelBuilder.Entity("receptionHubBackend.Models.ReservationGuest", b =>
                 {
-                    b.HasOne("receptionHubBackend.Models.Gost", "Gost")
-                        .WithMany("RezervacijeGosta")
-                        .HasForeignKey("GostId")
+                    b.HasOne("receptionHubBackend.Models.Guest", "Guest")
+                        .WithMany("GuestReservations")
+                        .HasForeignKey("GuestId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("receptionHubBackend.Models.Rezervacija", "Rezervacija")
-                        .WithMany("GostiURezervaciji")
-                        .HasForeignKey("RezervacijaId")
+                    b.HasOne("receptionHubBackend.Models.Reservation", "Reservation")
+                        .WithMany("ReservationGuests")
+                        .HasForeignKey("ReservationId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("Gost");
+                    b.Navigation("Guest");
 
-                    b.Navigation("Rezervacija");
+                    b.Navigation("Reservation");
                 });
 
-            modelBuilder.Entity("receptionHubBackend.Models.Gost", b =>
+            modelBuilder.Entity("receptionHubBackend.Models.Guest", b =>
                 {
-                    b.Navigation("RezervacijeGosta");
+                    b.Navigation("GuestReservations");
                 });
 
-            modelBuilder.Entity("receptionHubBackend.Models.Recepcioner", b =>
+            modelBuilder.Entity("receptionHubBackend.Models.Receptionist", b =>
                 {
-                    b.Navigation("Rezervacije");
+                    b.Navigation("Reservations");
                 });
 
-            modelBuilder.Entity("receptionHubBackend.Models.Rezervacija", b =>
+            modelBuilder.Entity("receptionHubBackend.Models.Reservation", b =>
                 {
-                    b.Navigation("GostiURezervaciji");
+                    b.Navigation("ReservationGuests");
                 });
 
-            modelBuilder.Entity("receptionHubBackend.Models.Soba", b =>
+            modelBuilder.Entity("receptionHubBackend.Models.Room", b =>
                 {
-                    b.Navigation("Rezervacije");
+                    b.Navigation("Reservations");
                 });
 #pragma warning restore 612, 618
         }

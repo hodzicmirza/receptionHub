@@ -6,8 +6,8 @@ using receptionHubBackend.Models.Enums;
 namespace receptionHubBackend.Services;
 
 /// <summary>
-/// MOCK sinhronizacija sa Booking.com (simulacija). Uključuje se u Postavkama.
-/// Kasnije se ovdje poziva pravi Booking/ChannelManager API.
+/// MOCK sync with Booking.com (simulation). Turned on in Settings.
+/// A real Booking/channel manager API would be called here.
 /// </summary>
 public class BookingSyncBackgroundService : BackgroundService
 {
@@ -24,17 +24,17 @@ public class BookingSyncBackgroundService : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        _logger.LogInformation("BookingSync Background Service je pokrenut.");
+        _logger.LogInformation("BookingSyncBackgroundService started.");
 
         while (!stoppingToken.IsCancellationRequested)
         {
-            // BUG FIX: ranije je `continue` kada je sync isključen preskakao Task.Delay
-            // i pravio beskonačnu petlju koja troši 100% CPU-a.
-            if (Controllers.SistemskePostavke.BookingSyncEnabled)
+            // BUG FIX: `continue` used to skip Task.Delay when sync was off
+            // and caused an endless loop that used 100% CPU.
+            if (Controllers.SystemSettings.BookingSyncEnabled)
             {
                 try
                 {
-                    await SinhronizujAsync(stoppingToken);
+                    await SyncAsync(stoppingToken);
                 }
                 catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
                 {
@@ -42,7 +42,7 @@ public class BookingSyncBackgroundService : BackgroundService
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogError(ex, "Greška prilikom sinhronizacije sa Booking.com");
+                    _logger.LogError(ex, "Error while syncing with Booking.com");
                 }
             }
 
@@ -50,78 +50,78 @@ public class BookingSyncBackgroundService : BackgroundService
         }
     }
 
-    private async Task SinhronizujAsync(CancellationToken ct)
+    private async Task SyncAsync(CancellationToken ct)
     {
         using var scope = _serviceProvider.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ReceptionHubDbContext>();
 
         var bookingId = $"BKG-{DateTime.UtcNow:yyyyMMddHHmmss}-{Random.Shared.Next(100, 999)}";
-        if (await db.Rezervacije.AnyAsync(r => r.EksterniBrojRezervacije == bookingId, ct))
+        if (await db.Reservations.AnyAsync(r => r.ExternalReservationNumber == bookingId, ct))
             return;
 
-        var dolazak = HotelVrijeme.CheckInUtc(HotelVrijeme.Danas.AddDays(7));
-        var odlazak = HotelVrijeme.CheckOutUtc(HotelVrijeme.Danas.AddDays(10));
+        var arrival = HotelTime.CheckInUtc(HotelTime.Today.AddDays(7));
+        var departure = HotelTime.CheckOutUtc(HotelTime.Today.AddDays(10));
 
-        // Samo soba koja je zaista slobodna u tom periodu (ranije je mogla nastati dupla rezervacija)
-        var soba = await db.Sobe.FirstOrDefaultAsync(
+        // Only a room that is really free for that period (a double booking used to be possible)
+        var room = await db.Rooms.FirstOrDefaultAsync(
             s =>
-                s.Status != StatusSobe.Kvar
-                && s.MaksimalnoGostiju >= 2
-                && !db.Rezervacije.Any(r =>
-                    r.SobaId == s.IdSobe
-                    && r.Status != StatusRezervacije.Otkazana
-                    && r.Status != StatusRezervacije.NijeSePojavio
-                    && r.Status != StatusRezervacije.Odjavljena
-                    && r.DatumDolaska < odlazak
-                    && r.DatumOdlaska > dolazak
+                s.Status != RoomStatus.OutOfOrder
+                && s.MaxGuests >= 2
+                && !db.Reservations.Any(r =>
+                    r.RoomId == s.RoomId
+                    && r.Status != ReservationStatus.Cancelled
+                    && r.Status != ReservationStatus.NoShow
+                    && r.Status != ReservationStatus.CheckedOut
+                    && r.ArrivalDate < departure
+                    && r.DepartureDate > arrival
                 ),
             ct
         );
-        var recepcioner = await db.Recepcioneri.FirstOrDefaultAsync(r => r.Aktivan, ct);
+        var receptionist = await db.Receptionists.FirstOrDefaultAsync(r => r.IsActive, ct);
 
-        if (soba == null || recepcioner == null)
+        if (room == null || receptionist == null)
         {
-            _logger.LogInformation("Booking sync: nema slobodne sobe za simulirani termin.");
+            _logger.LogInformation("Booking sync: no free room for the simulated dates.");
             return;
         }
 
-        var rezervacija = new Rezervacija
+        var reservation = new Reservation
         {
-            BrojRezervacije = bookingId,
-            EksterniBrojRezervacije = bookingId,
-            NacinRezervacije = NacinRezervacije.BookingCom,
-            DatumDolaska = dolazak,
-            DatumOdlaska = odlazak,
-            CijenaPoNoci = soba.CijenaPoNociBAM,
-            UkupnaCijena = soba.CijenaPoNociBAM * 3,
-            BookingProvizija = Math.Round(soba.CijenaPoNociBAM * 3 * 0.15m, 2),
-            Napomena = "Simulirana rezervacija sa Booking.com",
-            SobaId = soba.IdSobe,
-            RecepcionerId = recepcioner.IdRecepcionera,
-            BookingStatusNaplate = "Paid online",
-            JezikGosta = "en-gb",
-            JeGeniusClan = true,
-            Status = StatusRezervacije.Potvrdjena,
-            BrojOdraslih = 2,
-            BrojDjece = 0,
+            ReservationNumber = bookingId,
+            ExternalReservationNumber = bookingId,
+            BookingChannel = BookingChannel.BookingCom,
+            ArrivalDate = arrival,
+            DepartureDate = departure,
+            PricePerNight = room.PricePerNightBam,
+            TotalPrice = room.PricePerNightBam * 3,
+            BookingCommission = Math.Round(room.PricePerNightBam * 3 * 0.15m, 2),
+            Note = "Simulated reservation from Booking.com",
+            RoomId = room.RoomId,
+            ReceptionistId = receptionist.ReceptionistId,
+            BookingPaymentStatus = "Paid online",
+            GuestLanguage = "en-gb",
+            IsGeniusMember = true,
+            Status = ReservationStatus.Confirmed,
+            Adults = 2,
+            Children = 0,
         };
 
-        db.Rezervacije.Add(rezervacija);
-        db.Notifikacije.Add(
-            new Notifikacija
+        db.Reservations.Add(reservation);
+        db.Notifications.Add(
+            new Notification
             {
-                Naslov = "Nova Booking Rezervacija!",
-                Poruka =
-                    $"Pristigla je nova rezervacija {bookingId} sa Booking.com za sobu {soba.BrojSobe}, "
-                    + $"{HotelVrijeme.LokalniDatum(dolazak):dd.MM.yyyy} - {HotelVrijeme.LokalniDatum(odlazak):dd.MM.yyyy}.",
-                Tip = "Booking",
-                Procitana = false,
-                PovezaniId = soba.IdSobe,
-                PovezaniTip = "Soba",
+                Title = "New Booking reservation!",
+                Message =
+                    $"New reservation {bookingId} from Booking.com for room {room.RoomNumber}, "
+                    + $"{HotelTime.LocalDate(arrival):dd.MM.yyyy} - {HotelTime.LocalDate(departure):dd.MM.yyyy}.",
+                Type = "Booking",
+                IsRead = false,
+                RelatedId = room.RoomId,
+                RelatedType = "Room",
             }
         );
 
         await db.SaveChangesAsync(ct);
-        _logger.LogInformation("Uspješno spremljena nova Booking rezervacija: {BookingId}", bookingId);
+        _logger.LogInformation("Saved new Booking reservation: {BookingId}", bookingId);
     }
 }

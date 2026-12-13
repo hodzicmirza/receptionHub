@@ -9,57 +9,57 @@ public class Log
     public int Id { get; set; }
 
     [Required]
-    public DateTime Vrijeme { get; set; } = DateTime.UtcNow;
+    public DateTime Time { get; set; } = DateTime.UtcNow;
 
     [Required]
-    public TipLoga Tip { get; set; }
+    public LogType Type { get; set; }
 
     [Required]
     [StringLength(1000)]
-    public string Poruka { get; set; } = null!;
+    public string Message { get; set; } = null!;
 
     [StringLength(4000)]
-    public string? Detalji { get; set; }
+    public string? Details { get; set; }
 
     [StringLength(200)]
-    public string? Izvor { get; set; } // Kontroler, servis, middleware
+    public string? Source { get; set; } // Controller, service, middleware
 
-    public int? RecepcionerId { get; set; }
-    public int? GostId { get; set; }
+    public int? ReceptionistId { get; set; }
+    public int? GuestId { get; set; }
 
     [StringLength(100)]
-    public string? KorisnickoIme { get; set; } // Za slučaj da nema ID-a
+    public string? Username { get; set; } // In case there is no ID
 
     [StringLength(10)]
-    public string? HttpMetoda { get; set; } // GET, POST, PUT, DELETE
+    public string? HttpMethod { get; set; } // GET, POST, PUT, DELETE
 
     [StringLength(500)]
-    public string? Putanja { get; set; }
+    public string? Path { get; set; }
 
     [Range(100, 599)]
-    public int? StatusKod { get; set; }
+    public int? StatusCode { get; set; }
 
     [StringLength(45)]
-    public string? IPAdresa { get; set; }
+    public string? IpAddress { get; set; }
 
     [StringLength(500)]
     public string? UserAgent { get; set; }
 
-    public string? Zaglavlja { get; set; } // JSON format
-    public string? TijeloZahtjeva { get; set; } // JSON format 
+    public string? Headers { get; set; } // JSON format
+    public string? RequestBody { get; set; } // JSON format 
 
-    public long? TrajanjeMs { get; set; } // Koliko je trajao zahtjev
+    public long? DurationMs { get; set; } // How long the request took
 
-    public string? TipIzuzetka { get; set; }
+    public string? ExceptionType { get; set; }
     public string? StackTrace { get; set; }
 
 
     [StringLength(100)]
-    public string? TraceId { get; set; } // Za povezivanje više logova
+    public string? TraceId { get; set; } // Correlates several log entries
 
     [StringLength(100)]
     public string? SessionId { get; set; }
 
-    public string? DodatniPodaci { get; set; } 
+    public string? ExtraData { get; set; } 
     
 }

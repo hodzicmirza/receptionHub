@@ -4,10 +4,10 @@ namespace receptionHubBackend.Services;
 
 public interface IPdfService
 {
-    Task<byte[]> GenerisiGostPdfAsync(Gost gost);
-    Task<byte[]> GenerisiListuGostijuPdfAsync(List<Gost> gosti);
-    Task<byte[]> GenerisiRezervacijuPdfAsync(Rezervacija rezervacija);
-    Task<byte[]> GenerisiIzvjestajRezervacijaPdfAsync(List<Rezervacija> rezervacije, DateTime? od, DateTime? @do);
-    Task<byte[]> GenerisiZauzeteSobePdfAsync(List<Soba> sobe);
-    Task<byte[]> GenerisiStanjeSobaPrintPdfAsync(List<Soba> sobe);
+    Task<byte[]> GenerateGuestPdfAsync(Guest guest);
+    Task<byte[]> GenerateGuestListPdfAsync(List<Guest> guests);
+    Task<byte[]> GenerateReservationPdfAsync(Reservation reservation);
+    Task<byte[]> GenerateReservationReportPdfAsync(List<Reservation> reservations, DateTime? from, DateTime? @to);
+    Task<byte[]> GenerateOccupiedRoomsPdfAsync(List<Room> rooms);
+    Task<byte[]> GenerateRoomStatusSheetPdfAsync(List<Room> rooms);
 }

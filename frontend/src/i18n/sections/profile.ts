@@ -1,0 +1,50 @@
+import { section } from "../types";
+
+export const profile = section(
+  {
+    title: "Profil",
+    subtitle: "Vaše informacije i sigurnost računa",
+    firstName: "Ime",
+    lastName: "Prezime",
+    username: "Korisničko ime",
+    role: "Pozicija",
+    tokenExpiresAt: "Sesija ističe",
+    changePassword: "Promjena lozinke",
+    currentPassword: "Stara lozinka",
+    newPassword: "Nova lozinka",
+    confirmPassword: "Potvrda lozinke",
+    rule: "Najmanje 8 znakova, barem jedno slovo i jedan broj.",
+    savePassword: "Sačuvaj lozinku",
+    errors: {
+      tooShort: "Nova lozinka mora imati najmanje 8 znakova",
+      composition: "Nova lozinka mora sadržavati barem jedno slovo i jedan broj",
+      mismatch: "Lozinke se ne podudaraju",
+      notSignedIn: "Niste prijavljeni",
+      token: "Greška pri čitanju tokena",
+      user: "Nije moguće odrediti korisnika",
+    },
+  },
+  {
+    title: "Profile",
+    subtitle: "Your details and account security",
+    firstName: "First name",
+    lastName: "Last name",
+    username: "Username",
+    role: "Role",
+    tokenExpiresAt: "Session expires",
+    changePassword: "Change password",
+    currentPassword: "Current password",
+    newPassword: "New password",
+    confirmPassword: "Confirm password",
+    rule: "At least 8 characters, with at least one letter and one digit.",
+    savePassword: "Save password",
+    errors: {
+      tooShort: "The new password must have at least 8 characters",
+      composition: "The new password must contain at least one letter and one digit",
+      mismatch: "The passwords do not match",
+      notSignedIn: "You are not signed in",
+      token: "Could not read the token",
+      user: "Could not determine the user",
+    },
+  }
+);

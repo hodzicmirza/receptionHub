@@ -3,13 +3,13 @@ namespace receptionHubBackend.Controllers.Dtos
     public class TokenDto
     {
         public string Token { get; set; } = null!;
-        public DateTime Istice { get; set; }
-        public string Tip { get; set; } = "Bearer";
-        public int IdRecepcionera { get; set; }
-        public string Ime { get; set; } = null!;
-        public string Prezime { get; set; } = null!;
-        public string KorisnickoIme { get; set; } = null!;
-        // Šalje se kao string (npr. "Admin" ili "Recepcioner") da bi frontend mogao koristiti
-        public string Pozicija { get; set; } = null!;
+        public DateTime ExpiresAt { get; set; }
+        public string Type { get; set; } = "Bearer";
+        public int ReceptionistId { get; set; }
+        public string FirstName { get; set; } = null!;
+        public string LastName { get; set; } = null!;
+        public string Username { get; set; } = null!;
+        // Sent as a string (e.g. "Admin" or "Receptionist") for the frontend
+        public string Role { get; set; } = null!;
     }
 }

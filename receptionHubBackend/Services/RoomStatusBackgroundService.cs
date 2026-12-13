@@ -6,10 +6,10 @@ using receptionHubBackend.Models.Enums;
 namespace receptionHubBackend.Services;
 
 /// <summary>
-/// Svakih 5 minuta:
-///  1. automatski odjavljuje goste kojima je prošlo vrijeme odjave (11:00) - soba ide na čišćenje,
-///  2. usklađuje status soba (Slobodna / Rezervisana) sa današnjim dolascima,
-///  3. kreira dnevne notifikacije za dolaske i odlaske (bez duplikata).
+/// Every 5 minutes:
+///  1. automatically checks out guests whose check-out time (11:00) has passed - the room goes to cleaning,
+///  2. syncs room statuses (Available / Reserved) with today's arrivals,
+///  3. creates daily notifications for arrivals and departures (without duplicates).
 /// </summary>
 public class RoomStatusBackgroundService : BackgroundService
 {
@@ -26,9 +26,9 @@ public class RoomStatusBackgroundService : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        _logger.LogInformation("RoomStatusBackgroundService pokrenut");
+        _logger.LogInformation("RoomStatusBackgroundService started");
 
-        // Kratko sačekaj da se aplikacija pokrene
+        // Wait briefly for the app to start
         await Task.Delay(TimeSpan.FromSeconds(10), stoppingToken);
 
         while (!stoppingToken.IsCancellationRequested)
@@ -39,14 +39,14 @@ public class RoomStatusBackgroundService : BackgroundService
                 var db = scope.ServiceProvider.GetRequiredService<ReceptionHubDbContext>();
                 var logService = scope.ServiceProvider.GetRequiredService<ILogService>();
 
-                var odjavljeno = await AutomatskaOdjavaAsync(db, stoppingToken);
-                var promijenjeneSobe = await UskladiSobeAsync(db, stoppingToken);
-                await KreirajDnevneNotifikacijeAsync(db, stoppingToken);
+                var checkedOut = await AutoCheckOutAsync(db, stoppingToken);
+                var changedRooms = await SyncRoomsAsync(db, stoppingToken);
+                await CreateDailyNotificationsAsync(db, stoppingToken);
 
-                if (odjavljeno > 0 || promijenjeneSobe > 0)
+                if (checkedOut > 0 || changedRooms > 0)
                 {
                     await logService.LogInfoAsync(
-                        $"Automatsko ažuriranje: {odjavljeno} gostiju odjavljeno, {promijenjeneSobe} soba promijenilo status.",
+                        $"Automatic update: {checkedOut} guests checked out, {changedRooms} rooms changed status.",
                         "RoomStatusBackgroundService"
                     );
                 }
@@ -57,123 +57,123 @@ public class RoomStatusBackgroundService : BackgroundService
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Greška u RoomStatusBackgroundService");
+                _logger.LogError(ex, "Error in RoomStatusBackgroundService");
             }
 
             await Task.Delay(Interval, stoppingToken);
         }
     }
 
-    private static async Task<int> AutomatskaOdjavaAsync(ReceptionHubDbContext db, CancellationToken ct)
+    private static async Task<int> AutoCheckOutAsync(ReceptionHubDbContext db, CancellationToken ct)
     {
-        var sada = DateTime.UtcNow;
-        var zaOdjavu = await db
-            .Rezervacije.Include(r => r.Soba)
-            .Where(r => r.Status == StatusRezervacije.Prijavljena && r.DatumOdlaska <= sada)
+        var now = DateTime.UtcNow;
+        var forCheckOut = await db
+            .Reservations.Include(r => r.Room)
+            .Where(r => r.Status == ReservationStatus.CheckedIn && r.DepartureDate <= now)
             .ToListAsync(ct);
 
-        foreach (var rez in zaOdjavu)
+        foreach (var res in forCheckOut)
         {
-            rez.Status = StatusRezervacije.Odjavljena;
-            rez.VrijemeAzuriranja = sada;
-            if (rez.Soba != null && rez.Soba.Status != StatusSobe.Kvar)
+            res.Status = ReservationStatus.CheckedOut;
+            res.UpdatedAt = now;
+            if (res.Room != null && res.Room.Status != RoomStatus.OutOfOrder)
             {
-                rez.Soba.Status = StatusSobe.Ciscenje;
-                rez.Soba.VrijemeAzuriranja = sada;
+                res.Room.Status = RoomStatus.Cleaning;
+                res.Room.UpdatedAt = now;
             }
         }
 
-        if (zaOdjavu.Count > 0)
+        if (forCheckOut.Count > 0)
             await db.SaveChangesAsync(ct);
-        return zaOdjavu.Count;
+        return forCheckOut.Count;
     }
 
-    private static async Task<int> UskladiSobeAsync(ReceptionHubDbContext db, CancellationToken ct)
+    private static async Task<int> SyncRoomsAsync(ReceptionHubDbContext db, CancellationToken ct)
     {
-        var sobe = await db
-            .Sobe.Where(s => s.Status == StatusSobe.Slobodna || s.Status == StatusSobe.Rezervisana || s.Status == StatusSobe.Zauzeta)
+        var rooms = await db
+            .Rooms.Where(s => s.Status == RoomStatus.Available || s.Status == RoomStatus.Reserved || s.Status == RoomStatus.Occupied)
             .ToListAsync(ct);
 
-        var promijenjeno = 0;
-        foreach (var soba in sobe)
+        var changed = 0;
+        foreach (var room in rooms)
         {
-            var novi = await SobaStatusService.IzracunajStatusAsync(db, soba.IdSobe, soba.Status, ct);
-            // Zauzetu sobu bez prijavljenog gosta ne vraćamo automatski na slobodnu
-            // (gost je možda ručno smješten) - osim ako je bila zauzeta zbog stare rezervacije.
-            if (soba.Status == StatusSobe.Zauzeta && novi != StatusSobe.Zauzeta)
+            var newStatus = await RoomStatusService.CalculateStatusAsync(db, room.RoomId, room.Status, ct);
+            // An occupied room without a checked-in guest is not set back to available automatically
+            // (the guest may have been placed manually) - unless it was occupied because of an old reservation.
+            if (room.Status == RoomStatus.Occupied && newStatus != RoomStatus.Occupied)
                 continue;
-            if (novi != soba.Status)
+            if (newStatus != room.Status)
             {
-                soba.Status = novi;
-                soba.VrijemeAzuriranja = DateTime.UtcNow;
-                promijenjeno++;
+                room.Status = newStatus;
+                room.UpdatedAt = DateTime.UtcNow;
+                changed++;
             }
         }
 
-        if (promijenjeno > 0)
+        if (changed > 0)
             await db.SaveChangesAsync(ct);
-        return promijenjeno;
+        return changed;
     }
 
-    private static async Task KreirajDnevneNotifikacijeAsync(ReceptionHubDbContext db, CancellationToken ct)
+    private static async Task CreateDailyNotificationsAsync(ReceptionHubDbContext db, CancellationToken ct)
     {
-        var danas = HotelVrijeme.Danas;
-        var odUtc = HotelVrijeme.PocetakDanaUtc(danas);
-        var doUtc = HotelVrijeme.PocetakDanaUtc(danas.AddDays(1));
+        var today = HotelTime.Today;
+        var odUtc = HotelTime.StartOfDayUtc(today);
+        var doUtc = HotelTime.StartOfDayUtc(today.AddDays(1));
 
-        var dolasci = await db
-            .Rezervacije.AsNoTracking()
-            .Where(r => r.Status == StatusRezervacije.Potvrdjena && r.DatumDolaska >= odUtc && r.DatumDolaska < doUtc)
-            .Select(r => new { r.SobaId, r.BrojRezervacije, BrojSobe = r.Soba!.BrojSobe })
+        var arrivals = await db
+            .Reservations.AsNoTracking()
+            .Where(r => r.Status == ReservationStatus.Confirmed && r.ArrivalDate >= odUtc && r.ArrivalDate < doUtc)
+            .Select(r => new { r.RoomId, r.ReservationNumber, RoomNumber = r.Room!.RoomNumber })
             .ToListAsync(ct);
 
-        var odlasci = await db
-            .Rezervacije.AsNoTracking()
-            .Where(r => r.Status == StatusRezervacije.Prijavljena && r.DatumOdlaska >= odUtc && r.DatumOdlaska < doUtc)
-            .Select(r => new { r.SobaId, r.BrojRezervacije, BrojSobe = r.Soba!.BrojSobe })
+        var departures = await db
+            .Reservations.AsNoTracking()
+            .Where(r => r.Status == ReservationStatus.CheckedIn && r.DepartureDate >= odUtc && r.DepartureDate < doUtc)
+            .Select(r => new { r.RoomId, r.ReservationNumber, RoomNumber = r.Room!.RoomNumber })
             .ToListAsync(ct);
 
-        var kandidati = dolasci
-            .Select(r => new Notifikacija
+        var candidates = arrivals
+            .Select(r => new Notification
             {
-                Naslov = "Danas - Dolazak gosta",
-                Poruka = $"Soba {r.BrojSobe} (Rezervacija {r.BrojRezervacije}) danas očekuje dolazak.",
-                Tip = "Booking",
-                PovezaniId = r.SobaId,
-                PovezaniTip = "Soba",
+                Title = "Today - Guest arrival",
+                Message = $"Room {r.RoomNumber} (reservation {r.ReservationNumber}) expects a guest arrival today.",
+                Type = "Booking",
+                RelatedId = r.RoomId,
+                RelatedType = "Room",
             })
             .Concat(
-                odlasci.Select(r => new Notifikacija
+                departures.Select(r => new Notification
                 {
-                    Naslov = "Danas - Odlazak gosta",
-                    Poruka = $"Soba {r.BrojSobe} (Rezervacija {r.BrojRezervacije}) se danas oslobađa (odjava do 11:00).",
-                    Tip = "Booking",
-                    PovezaniId = r.SobaId,
-                    PovezaniTip = "Soba",
+                    Title = "Today - Guest departure",
+                    Message = $"Room {r.RoomNumber} (reservation {r.ReservationNumber}) is vacated today (check-out by 11:00).",
+                    Type = "Booking",
+                    RelatedId = r.RoomId,
+                    RelatedType = "Room",
                 })
             )
             .ToList();
 
-        if (kandidati.Count == 0)
+        if (candidates.Count == 0)
             return;
 
-        var poruke = kandidati.Select(k => k.Poruka).ToList();
-        var postojece = await db
-            .Notifikacije.Where(n => n.DatumKreiranja >= odUtc && poruke.Contains(n.Poruka))
-            .Select(n => n.Poruka)
+        var messages = candidates.Select(k => k.Message).ToList();
+        var existing = await db
+            .Notifications.Where(n => n.CreatedAt >= odUtc && messages.Contains(n.Message))
+            .Select(n => n.Message)
             .ToListAsync(ct);
 
-        var nove = kandidati.Where(k => !postojece.Contains(k.Poruka)).ToList();
-        if (nove.Count == 0)
+        var newOnes = candidates.Where(k => !existing.Contains(k.Message)).ToList();
+        if (newOnes.Count == 0)
             return;
 
-        foreach (var n in nove)
+        foreach (var n in newOnes)
         {
-            n.DatumKreiranja = DateTime.UtcNow;
-            n.Procitana = false;
+            n.CreatedAt = DateTime.UtcNow;
+            n.IsRead = false;
         }
 
-        db.Notifikacije.AddRange(nove);
+        db.Notifications.AddRange(newOnes);
         await db.SaveChangesAsync(ct);
     }
 }

@@ -1,4 +1,4 @@
-public class PromijeniVipStatusDto
+public class ChangeVipStatusDto
 {
     public bool VipStatus { get; set; }
 }

@@ -11,248 +11,248 @@ public class ReceptionHubDbContext : DbContext
     {
     }
 
-    public DbSet<Gost> Gosti { get; set; }
-    public DbSet<Recepcioner> Recepcioneri { get; set; }
-    public DbSet<Soba> Sobe { get; set; }
-    public DbSet<Rezervacija> Rezervacije { get; set; }
-    public DbSet<ArhiviraniGost> ArhiviraniGosti { get; set; }
-    public DbSet<ArhiviranaRezervacija> ArhiviraneRezervacije { get; set; }
-    public DbSet<RezervacijaGost> RezervacijaGosti { get; set; }
-    public DbSet<Log> Logovi { get; set; }
-    public DbSet<Notifikacija> Notifikacije { get; set; }
+    public DbSet<Guest> Guests { get; set; }
+    public DbSet<Receptionist> Receptionists { get; set; }
+    public DbSet<Room> Rooms { get; set; }
+    public DbSet<Reservation> Reservations { get; set; }
+    public DbSet<ArchivedGuest> ArchivedGuests { get; set; }
+    public DbSet<ArchivedReservation> ArchivedReservations { get; set; }
+    public DbSet<ReservationGuest> ReservationGuests { get; set; }
+    public DbSet<Log> Logs { get; set; }
+    public DbSet<Notification> Notifications { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
 
-        // Enum konverzije
-        modelBuilder.Entity<Gost>()
-            .Property(g => g.TipGosta)
+        // Enum conversions
+        modelBuilder.Entity<Guest>()
+            .Property(g => g.GuestType)
             .HasConversion<int>();
 
-        modelBuilder.Entity<Recepcioner>()
-            .Property(r => r.Pozicija)
+        modelBuilder.Entity<Receptionist>()
+            .Property(r => r.Role)
             .HasConversion<int>();
 
-        modelBuilder.Entity<Soba>()
-            .Property(s => s.TipSobe)
+        modelBuilder.Entity<Room>()
+            .Property(s => s.RoomType)
             .HasConversion<int>();
 
-        modelBuilder.Entity<Soba>()
+        modelBuilder.Entity<Room>()
             .Property(s => s.Status)
             .HasConversion<int>();
 
-        modelBuilder.Entity<Rezervacija>()
-            .Property(r => r.NacinRezervacije)
+        modelBuilder.Entity<Reservation>()
+            .Property(r => r.BookingChannel)
             .HasConversion<int>();
 
-        modelBuilder.Entity<Rezervacija>()
+        modelBuilder.Entity<Reservation>()
             .Property(r => r.Status)
             .HasConversion<int>();
 
-        modelBuilder.Entity<ArhiviraniGost>()
-            .Property(ag => ag.TipGosta)
+        modelBuilder.Entity<ArchivedGuest>()
+            .Property(ag => ag.GuestType)
             .HasConversion<int>();
 
-        modelBuilder.Entity<ArhiviraniGost>()
-            .Property(ag => ag.RazlogArhiviranja)
+        modelBuilder.Entity<ArchivedGuest>()
+            .Property(ag => ag.ArchiveReason)
             .HasConversion<int>();
 
-        modelBuilder.Entity<ArhiviranaRezervacija>()
-            .Property(ar => ar.NacinRezervacije)
+        modelBuilder.Entity<ArchivedReservation>()
+            .Property(ar => ar.BookingChannel)
             .HasConversion<int>();
 
-        modelBuilder.Entity<ArhiviranaRezervacija>()
+        modelBuilder.Entity<ArchivedReservation>()
             .Property(ar => ar.Status)
             .HasConversion<int>();
 
-        modelBuilder.Entity<ArhiviranaRezervacija>()
-            .Property(ar => ar.RazlogArhiviranja)
+        modelBuilder.Entity<ArchivedReservation>()
+            .Property(ar => ar.ArchiveReason)
             .HasConversion<int>();
 
         modelBuilder.Entity<Log>()
-            .Property(l => l.Tip)
+            .Property(l => l.Type)
             .HasConversion<int>();
 
-        // Veze za RezervacijaGost (many-to-many)
-        modelBuilder.Entity<RezervacijaGost>()
-            .HasOne(rg => rg.Rezervacija)
-            .WithMany(r => r.GostiURezervaciji)
-            .HasForeignKey(rg => rg.RezervacijaId)
+        // Relations for ReservationGuest (many-to-many)
+        modelBuilder.Entity<ReservationGuest>()
+            .HasOne(rg => rg.Reservation)
+            .WithMany(r => r.ReservationGuests)
+            .HasForeignKey(rg => rg.ReservationId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        modelBuilder.Entity<RezervacijaGost>()
-            .HasOne(rg => rg.Gost)
-            .WithMany(g => g.RezervacijeGosta)
-            .HasForeignKey(rg => rg.GostId)
+        modelBuilder.Entity<ReservationGuest>()
+            .HasOne(rg => rg.Guest)
+            .WithMany(g => g.GuestReservations)
+            .HasForeignKey(rg => rg.GuestId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        modelBuilder.Entity<RezervacijaGost>()
-            .HasIndex(rg => new { rg.RezervacijaId, rg.GostId })
+        modelBuilder.Entity<ReservationGuest>()
+            .HasIndex(rg => new { rg.ReservationId, rg.GuestId })
             .IsUnique();
 
-        modelBuilder.Entity<RezervacijaGost>()
-            .HasIndex(rg => rg.GostId);
+        modelBuilder.Entity<ReservationGuest>()
+            .HasIndex(rg => rg.GuestId);
 
-        // Veze za Rezervacija
-        modelBuilder.Entity<Rezervacija>()
-            .HasOne(r => r.Soba)
-            .WithMany(s => s.Rezervacije)
-            .HasForeignKey(r => r.SobaId)
+        // Relations for Reservation
+        modelBuilder.Entity<Reservation>()
+            .HasOne(r => r.Room)
+            .WithMany(s => s.Reservations)
+            .HasForeignKey(r => r.RoomId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        modelBuilder.Entity<Rezervacija>()
-            .HasOne(r => r.Recepcioner)
-            .WithMany(rc => rc.Rezervacije)
-            .HasForeignKey(r => r.RecepcionerId)
+        modelBuilder.Entity<Reservation>()
+            .HasOne(r => r.Receptionist)
+            .WithMany(rc => rc.Reservations)
+            .HasForeignKey(r => r.ReceptionistId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        // Veza za arhivirane podatke
-        modelBuilder.Entity<ArhiviraniGost>()
-            .HasOne<ArhiviranaRezervacija>()
+        // Relation for archived data
+        modelBuilder.Entity<ArchivedGuest>()
+            .HasOne<ArchivedReservation>()
             .WithMany()
-            .HasForeignKey(ag => ag.ArhiviranaRezervacijaId)
+            .HasForeignKey(ag => ag.ArchivedReservationId)
             .OnDelete(DeleteBehavior.SetNull);
 
-        // Indeksi
-        modelBuilder.Entity<Gost>()
-            .HasIndex(g => g.BrojTelefona)
-            .HasDatabaseName("IX_Gost_BrojTelefona");
+        // Indexes
+        modelBuilder.Entity<Guest>()
+            .HasIndex(g => g.PhoneNumber)
+            .HasDatabaseName("IX_Guest_PhoneNumber");
 
-        modelBuilder.Entity<Gost>()
+        modelBuilder.Entity<Guest>()
             .HasIndex(g => g.Email)
-            .HasDatabaseName("IX_Gost_Email");
+            .HasDatabaseName("IX_Guest_Email");
 
-        modelBuilder.Entity<Recepcioner>()
-            .HasIndex(r => r.KorisnickoIme)
+        modelBuilder.Entity<Receptionist>()
+            .HasIndex(r => r.Username)
             .IsUnique()
-            .HasDatabaseName("IX_Recepcioner_KorisnickoIme");
+            .HasDatabaseName("IX_Receptionist_Username");
 
-        modelBuilder.Entity<Recepcioner>()
+        modelBuilder.Entity<Receptionist>()
             .HasIndex(r => r.Email)
             .IsUnique()
-            .HasDatabaseName("IX_Recepcioner_Email");
+            .HasDatabaseName("IX_Receptionist_Email");
 
-        modelBuilder.Entity<Soba>()
-            .HasIndex(s => s.BrojSobe)
+        modelBuilder.Entity<Room>()
+            .HasIndex(s => s.RoomNumber)
             .IsUnique()
-            .HasDatabaseName("IX_Soba_BrojSobe");
+            .HasDatabaseName("IX_Room_RoomNumber");
 
-        modelBuilder.Entity<Soba>()
+        modelBuilder.Entity<Room>()
             .HasIndex(s => s.Status)
-            .HasDatabaseName("IX_Soba_Status");
+            .HasDatabaseName("IX_Room_Status");
 
-        modelBuilder.Entity<Rezervacija>()
-            .HasIndex(r => r.BrojRezervacije)
+        modelBuilder.Entity<Reservation>()
+            .HasIndex(r => r.ReservationNumber)
             .IsUnique()
-            .HasDatabaseName("IX_Rezervacija_BrojRezervacije");
+            .HasDatabaseName("IX_Reservation_ReservationNumber");
 
-        modelBuilder.Entity<Rezervacija>()
-            .HasIndex(r => new { r.DatumDolaska, r.DatumOdlaska })
-            .HasDatabaseName("IX_Rezervacija_Datumi");
+        modelBuilder.Entity<Reservation>()
+            .HasIndex(r => new { r.ArrivalDate, r.DepartureDate })
+            .HasDatabaseName("IX_Reservation_Dates");
 
-        modelBuilder.Entity<Rezervacija>()
-            .HasIndex(r => r.SobaId)
-            .HasDatabaseName("IX_Rezervacija_SobaId");
+        modelBuilder.Entity<Reservation>()
+            .HasIndex(r => r.RoomId)
+            .HasDatabaseName("IX_Reservation_RoomId");
 
-        modelBuilder.Entity<Rezervacija>()
+        modelBuilder.Entity<Reservation>()
             .HasIndex(r => r.Status)
-            .HasDatabaseName("IX_Rezervacija_Status");
+            .HasDatabaseName("IX_Reservation_Status");
 
-        modelBuilder.Entity<ArhiviraniGost>()
-            .HasIndex(ag => ag.OriginalniGostId)
-            .HasDatabaseName("IX_ArhiviraniGost_OriginalniId");
+        modelBuilder.Entity<ArchivedGuest>()
+            .HasIndex(ag => ag.OriginalGuestId)
+            .HasDatabaseName("IX_ArchivedGuest_OriginalId");
 
-        modelBuilder.Entity<ArhiviraniGost>()
-            .HasIndex(ag => ag.DatumArhiviranja)
-            .HasDatabaseName("IX_ArhiviraniGost_DatumArhiviranja");
+        modelBuilder.Entity<ArchivedGuest>()
+            .HasIndex(ag => ag.ArchivedAt)
+            .HasDatabaseName("IX_ArchivedGuest_ArchivedAt");
 
-        modelBuilder.Entity<ArhiviranaRezervacija>()
-            .HasIndex(ar => ar.OriginalnaRezervacijaId)
-            .HasDatabaseName("IX_ArhiviranaRezervacija_OriginalniId");
+        modelBuilder.Entity<ArchivedReservation>()
+            .HasIndex(ar => ar.OriginalReservationId)
+            .HasDatabaseName("IX_ArchivedReservation_OriginalId");
 
-        modelBuilder.Entity<ArhiviranaRezervacija>()
-            .HasIndex(ar => ar.OriginalniGostId)
-            .HasDatabaseName("IX_ArhiviranaRezervacija_OriginalniGostId");
+        modelBuilder.Entity<ArchivedReservation>()
+            .HasIndex(ar => ar.OriginalGuestId)
+            .HasDatabaseName("IX_ArchivedReservation_OriginalGuestId");
 
-        modelBuilder.Entity<ArhiviranaRezervacija>()
-            .HasIndex(ar => ar.DatumArhiviranja)
-            .HasDatabaseName("IX_ArhiviranaRezervacija_DatumArhiviranja");
-
-        modelBuilder.Entity<Log>()
-            .HasIndex(l => l.Vrijeme);
+        modelBuilder.Entity<ArchivedReservation>()
+            .HasIndex(ar => ar.ArchivedAt)
+            .HasDatabaseName("IX_ArchivedReservation_ArchivedAt");
 
         modelBuilder.Entity<Log>()
-            .HasIndex(l => l.Tip);
+            .HasIndex(l => l.Time);
 
-        modelBuilder.Entity<Rezervacija>()
-            .HasIndex(r => r.EksterniBrojRezervacije)
-            .HasDatabaseName("IX_Rezervacija_EksterniBroj");
+        modelBuilder.Entity<Log>()
+            .HasIndex(l => l.Type);
 
-        modelBuilder.Entity<Notifikacija>()
-            .HasIndex(n => new { n.Procitana, n.DatumKreiranja })
-            .HasDatabaseName("IX_Notifikacija_Procitana_Datum");
+        modelBuilder.Entity<Reservation>()
+            .HasIndex(r => r.ExternalReservationNumber)
+            .HasDatabaseName("IX_Reservation_ExternalNumber");
 
-        modelBuilder.Entity<Gost>()
-            .HasIndex(g => g.VrijemeKreiranja)
-            .HasDatabaseName("IX_Gost_VrijemeKreiranja");
+        modelBuilder.Entity<Notification>()
+            .HasIndex(n => new { n.IsRead, n.CreatedAt })
+            .HasDatabaseName("IX_Notification_IsRead_CreatedAt");
 
-        // Default vrijednosti
-        modelBuilder.Entity<Gost>()
-            .Property(g => g.VIPGost)
+        modelBuilder.Entity<Guest>()
+            .HasIndex(g => g.CreatedAt)
+            .HasDatabaseName("IX_Guest_CreatedAt");
+
+        // Default values
+        modelBuilder.Entity<Guest>()
+            .Property(g => g.IsVip)
             .HasDefaultValue(false);
 
-        modelBuilder.Entity<Gost>()
-            .Property(g => g.VrijemeKreiranja)
+        modelBuilder.Entity<Guest>()
+            .Property(g => g.CreatedAt)
             .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
-        modelBuilder.Entity<Soba>()
-            .Property(s => s.ImaTv)
+        modelBuilder.Entity<Room>()
+            .Property(s => s.HasTv)
             .HasDefaultValue(true);
 
-        modelBuilder.Entity<Soba>()
-            .Property(s => s.ImaKlimu)
+        modelBuilder.Entity<Room>()
+            .Property(s => s.HasAirConditioning)
             .HasDefaultValue(true);
 
-        modelBuilder.Entity<Soba>()
-            .Property(s => s.ImaWiFi)
+        modelBuilder.Entity<Room>()
+            .Property(s => s.HasWiFi)
             .HasDefaultValue(true);
 
-        modelBuilder.Entity<Soba>()
+        modelBuilder.Entity<Room>()
             .Property(s => s.Status)
-            .HasDefaultValue(StatusSobe.Slobodna);
+            .HasDefaultValue(RoomStatus.Available);
 
-        modelBuilder.Entity<Rezervacija>()
-            .Property(r => r.BrojOdraslih)
+        modelBuilder.Entity<Reservation>()
+            .Property(r => r.Adults)
             .HasDefaultValue(1);
 
-        modelBuilder.Entity<Rezervacija>()
-            .Property(r => r.BrojDjece)
+        modelBuilder.Entity<Reservation>()
+            .Property(r => r.Children)
             .HasDefaultValue(0);
 
-        modelBuilder.Entity<Rezervacija>()
-            .Property(r => r.VrijemeKreiranja)
+        modelBuilder.Entity<Reservation>()
+            .Property(r => r.CreatedAt)
             .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
-        modelBuilder.Entity<Recepcioner>()
-            .Property(r => r.Aktivan)
+        modelBuilder.Entity<Receptionist>()
+            .Property(r => r.IsActive)
             .HasDefaultValue(true);
 
-        modelBuilder.Entity<Recepcioner>()
-            .Property(r => r.DatumKreiranjaRacuna)
+        modelBuilder.Entity<Receptionist>()
+            .Property(r => r.AccountCreatedAt)
             .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
         // Check constraints
-        modelBuilder.Entity<Rezervacija>()
-            .ToTable(t => t.HasCheckConstraint("CK_Rezervacija_Datumi",
-                "\"DatumOdlaska\" > \"DatumDolaska\""));
+        modelBuilder.Entity<Reservation>()
+            .ToTable(t => t.HasCheckConstraint("CK_Reservation_Dates",
+                "\"DepartureDate\" > \"ArrivalDate\""));
 
-        modelBuilder.Entity<Soba>()
-            .ToTable(t => t.HasCheckConstraint("CK_Soba_Cijena",
-                "\"CijenaPoNociBAM\" >= 0"));
+        modelBuilder.Entity<Room>()
+            .ToTable(t => t.HasCheckConstraint("CK_Room_Price",
+                "\"PricePerNightBam\" >= 0"));
 
-        modelBuilder.Entity<Rezervacija>()
-            .ToTable(t => t.HasCheckConstraint("CK_Rezervacija_Gosti",
-                "\"BrojOdraslih\" + \"BrojDjece\" > 0"));
+        modelBuilder.Entity<Reservation>()
+            .ToTable(t => t.HasCheckConstraint("CK_Reservation_Guests",
+                "\"Adults\" + \"Children\" > 0"));
     }
 }
